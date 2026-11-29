@@ -1869,9 +1869,16 @@ private fun LiquidNavigationLabel(
     selected: Boolean,
 ) {
     val reducedMotion = LocalReducedMotionEnabled.current
+    // The selected tab sits on top of the pill's *glass*, not on a solid accent fill: the pill is a
+    // 26% accent wash plus a white top light, which stays dark. Choosing the label colour from the raw
+    // accent made the selected label dark-on-dark and it disappeared (2.17 screenshot).
+    val pillTint = MaterialTheme.colorScheme.primary.copy(alpha = LiquidLens.PillRestAlpha)
     val contentColor by animateColorAsState(
         targetValue = if (selected) {
-            contrastingContentColor(MaterialTheme.colorScheme.primary)
+            contrastingContentColor(
+                // Blend the wash over the page background, then contrast against the result.
+                lerp(MaterialTheme.colorScheme.background, pillTint, LiquidLens.PillRestAlpha),
+            )
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },

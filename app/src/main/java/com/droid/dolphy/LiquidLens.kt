@@ -99,8 +99,16 @@ object LiquidLens {
     /** Lens profile depth of the bar. Reference value: `lens(24.dp, 24.dp)`'s first argument. */
     const val BarRefractionHeightDp = 24f
 
-    /** Peak refraction displacement of the bar. Reference value: second argument above. */
-    const val BarRefractionAmountDp = 24f
+    /**
+     * Peak refraction displacement of the bar.
+     *
+     * The reference passes 24 dp here, but it demonstrates the bar over a photographic wallpaper: the
+     * lens has real detail to bend. Dolphy's sections paint an opaque near-black `MaterialBackground`,
+     * so the same 24 dp bends a flat colour and reads as "nothing happened" (verified against 2.17's
+     * screenshot: the pill was exactly `#3F434E` on every row). 34 dp puts the bevel band and the
+     * inward displacement far enough past the noise floor to be visible on a dark, low-contrast body.
+     */
+    const val BarRefractionAmountDp = 34f
 
     /** Inset of the bar's optical surface inside its box. Reference: `padding(4.dp)`. */
     val BarHorizontalPadding = 4.dp
@@ -125,6 +133,20 @@ object LiquidLens {
     val PillInnerShadowDp = 8.dp
 
     /**
+     * Rim light that exists **without** a finger on the screen.
+     *
+     * The reference's rim is `Highlight.Default.copy(alpha = pressProgress)`, i.e. invisible at rest,
+     * which is defensible on a bright wallpaper and indefensible on Dolphy's dark opaque content: the
+     * bar then has no specular term at all and reads as a painted capsule. The rim keeps a resting
+     * alpha and rises to [HighlightAlpha] while pressed, so the edge is always lit and the press
+     * clearly brightens it.
+     */
+    const val IdleHighlightAlpha = 0.18f
+
+    /** Lower bound for the pill's resting specular rim, same argument as [IdleHighlightAlpha]. */
+    const val PillIdleHighlightAlpha = 0.10f
+
+    /**
      * Resting accent wash of the selection pill.
      *
      * The reference bar's pill is fully transparent until you touch it, because in its demo the pill
@@ -132,7 +154,7 @@ object LiquidLens {
      * show which section is active without a drag, so a faint accent wash is painted under the optics
      * at rest and fades out as the press progress rises.
      */
-    const val PillRestAlpha = 0.16f
+    const val PillRestAlpha = 0.26f
 
     /**
      * Container tint of the bar, painted after the optics with `onDrawSurface`.

@@ -1,6 +1,6 @@
 # Liquid Glass — bottom navigation implementation
 
-Status: **2.17** (`versionCode 38`). This revision is the one that actually turns the optics on in the
+Status: **2.18** (`versionCode 39`). This revision is the one that actually turns the optics on in the
 bottom bar. Everything below documents what the code does now, which reference values it came from, and
 which parts are still unverified.
 
@@ -60,6 +60,27 @@ the gesture starts on the **down** event rather than after touch slop, and the r
 from the smoothed value. `LiquidInteractiveHighlight` reproduces the reference's touch-following
 specular disc; it uses a Compose radial gradient instead of the reference's `RuntimeShader` so it also
 appears on Android 12/12L, where the shader path does not exist.
+
+## 2.18: what 2.17 still got wrong
+
+2.17 rebuilt the pipeline correctly and the bar finally rendered through `drawBackdrop` — CI proves that
+much. The 2.17 screenshot then showed the remaining problem, which is *design*, not plumbing:
+
+- **The pill was a single flat fill.** Measured from the screenshot, every row of the pill was
+  `#3F434E` — one value, no gradient, no edge light. A lens over a flat, opaque, near-black body has
+  nothing to bend, and a 26%-style accent wash painted in one `drawRect` cannot fake curvature. The pill
+  body is now a vertical accent gradient (brighter at the top where light enters) plus a top-inner white
+  specular band and a bottom shade, so it reads as a curved solid.
+- **The selected label disappeared.** `contrastingContentColor` was asked for the colour that contrasts
+  against the *raw accent*, but the label sits on the pill's translucent wash. Dark-on-dark. The label
+  colour is now chosen against the wash blended over the page background.
+- **The rim only existed while pressing.** The reference drives its `Highlight` from press progress alone
+  (`Highlight.Default.copy(alpha = progress)`), which is fine on its photographic demo wallpaper and
+  wrong here: on Dolphy's opaque dark content the capsule edge then has no specular term at all in the
+  state users look at most. The panel and the pill now keep a resting rim
+  (`LiquidLens.IdleHighlightAlpha`, `PillIdleHighlightAlpha`) that rises to `HighlightAlpha` under press.
+- **The refraction band was sized for a wallpaper.** 24 dp of displacement bends a photograph visibly
+  and a flat colour not at all; the bar now uses 34 dp.
 
 ## Why the pill stays visible at rest
 

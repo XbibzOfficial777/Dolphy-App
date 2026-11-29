@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -310,6 +311,18 @@ fun LiquidBottomTabs(
                             refractionAmount = LiquidLens.BarRefractionAmountDp.dp.toPx(),
                         )
                     },
+                    highlight = {
+                        // Resting rim, rising with the press. See LiquidLens.IdleHighlightAlpha: the
+                        // reference keeps this at press-only alpha, which on Dolphy's opaque dark
+                        // content leaves the capsule edge completely unlit.
+                        Highlight.Default.copy(
+                            alpha = lerp(
+                                LiquidLens.IdleHighlightAlpha,
+                                LiquidLens.HighlightAlpha,
+                                dragAnimation.pressProgress,
+                            ),
+                        )
+                    },
                     layerBlock = {
                         val progress = dragAnimation.pressProgress
                         val scale = lerp(1f, 1f + with(density) { LiquidLens.PressedStretchDp.toPx() } / size.width, progress)
@@ -392,7 +405,13 @@ fun LiquidBottomTabs(
                         )
                     },
                     highlight = {
-                        Highlight.Default.copy(alpha = dragAnimation.pressProgress)
+                        Highlight.Default.copy(
+                            alpha = lerp(
+                                LiquidLens.PillIdleHighlightAlpha,
+                                LiquidLens.HighlightAlpha,
+                                dragAnimation.pressProgress,
+                            ),
+                        )
                     },
                     shadow = {
                         Shadow(alpha = dragAnimation.pressProgress)
@@ -409,10 +428,38 @@ fun LiquidBottomTabs(
                     },
                     onDrawSurface = {
                         val progress = dragAnimation.pressProgress
-                        // Rest state: a quiet accent wash that still reads as a selected pill even
-                        // before anything is pressed. The reference's own bar has no resting pill, but
-                        // Dolphy's navigation needs the selected section to be legible without a drag.
-                        drawRect(accentColor.copy(alpha = LiquidLens.PillRestAlpha))
+                        // Rest state. A single flat `drawRect` of the accent is what 2.17 shipped and
+                        // it read as a painted pill: one colour value, no gradient, no edge. A body
+                        // gradient (brighter at the top, where light enters the glass) plus a
+                        // top-inner specular band gives the pill curvature even with nothing behind
+                        // it to refract.
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    accentColor.copy(alpha = LiquidLens.PillRestAlpha + 0.10f),
+                                    accentColor.copy(alpha = LiquidLens.PillRestAlpha),
+                                    accentColor.copy(alpha = (LiquidLens.PillRestAlpha - 0.08f).coerceAtLeast(0f)),
+                                ),
+                            ),
+                        )
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0f to Color.White.copy(alpha = 0.22f),
+                                    0.32f to Color.White.copy(alpha = 0.06f),
+                                    0.55f to Color.Transparent,
+                                ),
+                            ),
+                        )
+                        if (isDarkTheme) {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.30f)),
+                                    startY = size.height * 0.45f,
+                                    endY = size.height,
+                                ),
+                            )
+                        }
                         drawRect(
                             color = if (isDarkTheme) {
                                 Color.White.copy(alpha = 0.10f)
