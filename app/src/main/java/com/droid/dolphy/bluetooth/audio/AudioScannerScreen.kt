@@ -1,5 +1,6 @@
 package com.droid.dolphy.bluetooth.audio
 
+import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.DolphyIconButton
 
 import android.Manifest
@@ -929,7 +930,10 @@ fun ListeningDialog(
                 val infiniteTransition = rememberInfiniteTransition(label = "Pulse")
                 val scale by infiniteTransition.animateFloat(
                     initialValue = 1f, targetValue = 1.4f,
-                    animationSpec = infiniteRepeatable(animation = tween(800), repeatMode = RepeatMode.Reverse),
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(LiquidMotion.BreathMillis, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
                     label = "Pulse"
                 )
 

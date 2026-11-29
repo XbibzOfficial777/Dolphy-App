@@ -66,8 +66,19 @@ fun DolphyToastHost() {
     ) {
         AnimatedVisibility(
             visible = message != null,
-            enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+            // Toasts rise with a spring rather than a fixed tween: a toast is interruptible (two
+            // notifications in a row) and a spring absorbs that without a visible restart.
+            enter = slideInVertically(
+                animationSpec = spring(
+                    dampingRatio = LiquidMotion.SpringDamping,
+                    stiffness = LiquidMotion.SpringStiffness,
+                ),
+                initialOffsetY = { it / 2 },
+            ) + fadeIn(animationSpec = tween(LiquidMotion.StateMillis, easing = LiquidMotion.EnterEasing)),
+            exit = slideOutVertically(
+                animationSpec = tween(LiquidMotion.CardMillis, easing = LiquidMotion.ExitEasing),
+                targetOffsetY = { it / 2 },
+            ) + fadeOut(animationSpec = tween(LiquidMotion.ButtonMillis, easing = LiquidMotion.ExitEasing)),
         ) {
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,

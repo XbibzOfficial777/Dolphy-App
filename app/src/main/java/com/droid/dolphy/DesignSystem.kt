@@ -93,7 +93,7 @@ fun VolumetricCard(
         initialValue = 0.2f,
         targetValue = glowIntensity,
         animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = EaseInOutSine),
+            animation = tween(LiquidMotion.BreathMillis, easing = EaseInOutSine),
             repeatMode = RepeatMode.Reverse
         ),
         label = "glowPulse"
@@ -205,7 +205,7 @@ fun VolumetricButton(
         initialValue = 0.3f,
         targetValue = if (isActive) 0.6f else 0.3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = EaseInOutSine),
+            animation = tween(LiquidMotion.BreathMillis, easing = EaseInOutSine),
             repeatMode = RepeatMode.Reverse
         ),
         label = "buttonGlow"
@@ -213,7 +213,7 @@ fun VolumetricButton(
 
     val currentGlow by animateFloatAsState(
         targetValue = if (isActive) glowPulse else 0.2f,
-        animationSpec = tween(300),
+        animationSpec = tween(LiquidMotion.CardMillis, easing = LiquidMotion.MoveEasing),
         label = "glow"
     )
 
@@ -373,7 +373,7 @@ fun AnimatedGradientBackground(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(5000, easing = LinearEasing),
+            animation = tween(9000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "offset"
@@ -436,7 +436,7 @@ fun GlowingIcon(
         initialValue = 0.3f,
         targetValue = 0.8f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = EaseInOutSine),
+            animation = tween(LiquidMotion.BreathMillis, easing = EaseInOutSine),
             repeatMode = RepeatMode.Reverse
         ),
         label = "glowPulse"
@@ -474,7 +474,7 @@ fun GlowBox(
         initialValue = 0.2f,
         targetValue = glowIntensity,
         animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = EaseInOutSine),
+            animation = tween(LiquidMotion.BreathMillis + 500, easing = EaseInOutSine),
             repeatMode = RepeatMode.Reverse
         ),
         label = "glowPulse"
@@ -599,10 +599,7 @@ fun SettingsItem(
     val reducedMotion = LocalReducedMotionEnabled.current
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && onClick != null && !reducedMotion) LiquidMotion.PressScale else 1f,
-        animationSpec = spring(
-            dampingRatio = LiquidMotion.SpringDamping,
-            stiffness = LiquidMotion.SpringStiffness,
-        ),
+        animationSpec = LiquidAnim.press(!reducedMotion),
         label = "settings_item_press",
     )
 
@@ -833,10 +830,7 @@ fun AccentButton(
     val reducedMotion = LocalReducedMotionEnabled.current
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed && enabled && !reducedMotion) LiquidMotion.PressScale else 1f,
-        animationSpec = spring(
-            dampingRatio = LiquidMotion.SpringDamping,
-            stiffness = LiquidMotion.SpringStiffness,
-        ),
+        animationSpec = LiquidAnim.press(!reducedMotion),
         label = "accent_button_press",
     )
 
@@ -1758,7 +1752,7 @@ fun WavyCircularProgressIndicator(
         initialValue = 0f,
         targetValue = 2f * Math.PI.toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = LinearEasing)
+            animation = tween(2400, easing = LinearEasing)
         ),
         label = "phase"
     )
@@ -1767,7 +1761,7 @@ fun WavyCircularProgressIndicator(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2500, easing = LinearEasing)
+            animation = tween(3600, easing = LinearEasing)
         ),
         label = "rotation"
     )
@@ -1832,10 +1826,7 @@ fun ExpressiveBounceButton(
         val reducedMotion = LocalReducedMotionEnabled.current
         val cornerRadius by animateDpAsState(
             targetValue = if (isPressed && !reducedMotion) 24.dp else 28.dp,
-            animationSpec = spring(
-                dampingRatio = LiquidMotion.SpringDamping,
-                stiffness = LiquidMotion.SpringStiffness,
-            ),
+            animationSpec = LiquidAnim.press(!reducedMotion),
             label = "corner"
         )
 
@@ -1978,12 +1969,12 @@ private fun FloatingToolbarItem(
 ) {
     val squareColor by animateColorAsState(
         targetValue = if (selected) selectedSquareColor else Color.Transparent,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 450f),
+        animationSpec = LiquidAnim.state(),
         label = "nav_square",
     )
     val iconColor by animateColorAsState(
         targetValue = if (selected) selectedIconColor else unselectedContentColor,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 450f),
+        animationSpec = LiquidAnim.state(),
         label = "nav_icon",
     )
 

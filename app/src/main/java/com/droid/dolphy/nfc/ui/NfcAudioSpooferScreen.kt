@@ -1,5 +1,6 @@
 package com.droid.dolphy.nfc.ui
 
+import com.droid.dolphy.LiquidMotion
 import android.content.ClipData
 
 import com.droid.dolphy.DolphyIconButton
@@ -74,7 +75,10 @@ fun NfcAudioSpooferScreen(
     val scale by infinite.animateFloat(
         initialValue = 0.95f,
         targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(animation = tween(1000), repeatMode = RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(
+            animation = tween(LiquidMotion.BreathMillis, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
         label = "dolphin_scale",
     )
 

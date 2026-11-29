@@ -165,7 +165,7 @@ private fun MatrixSplashContent() {
     val accentColor = MaterialTheme.colorScheme.primary
     val titleAlpha by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = tween(durationMillis = 500),
+        animationSpec = tween(LiquidMotion.ComplexMillis, easing = LiquidMotion.MoveEasing),
         label = "splash_title_alpha"
     )
 

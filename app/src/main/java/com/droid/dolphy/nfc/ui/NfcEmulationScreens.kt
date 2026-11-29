@@ -1,5 +1,6 @@
 package com.droid.dolphy.nfc.ui
 
+import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.DolphyTextField
 import com.droid.dolphy.DolphyIconButton
 
@@ -261,7 +262,10 @@ fun NfcTagEmulationRunScreen(navController: NavController, tagId: Long) {
     val scale by infinite.animateFloat(
         initialValue = 0.95f,
         targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(animation = tween(950), repeatMode = RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(
+            animation = tween(LiquidMotion.BreathMillis, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
         label = "emulation_scale",
     )
 

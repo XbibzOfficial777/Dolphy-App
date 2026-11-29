@@ -1,6 +1,6 @@
 # Liquid Glass — bottom navigation implementation
 
-Status: **2.18** (`versionCode 39`). This revision is the one that actually turns the optics on in the
+Status: **2.19** (`versionCode 40`). This revision is the one that actually turns the optics on in the
 bottom bar. Everything below documents what the code does now, which reference values it came from, and
 which parts are still unverified.
 

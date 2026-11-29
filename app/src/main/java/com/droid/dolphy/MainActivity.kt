@@ -1061,44 +1061,50 @@ fun MainScaffold(
             navController = screenNavController,
             startDestination = if (appStyleMode == 1) "other" else "bluetooth",
             modifier = Modifier.fillMaxSize(),
+            // Reduced motion is threaded into the builders instead of being short-circuited here, so
+            // the same code path runs (and stays testable) with zero-duration specs.
             enterTransition = {
-                if (reducedMotion) {
-                    EnterTransition.None
+                rootSectionEnterTransition(
+                    initialRoute = initialState.destination.route.orEmpty(),
+                    targetRoute = targetState.destination.route.orEmpty(),
+                    motionEnabled = !reducedMotion,
+                ) ?: if (expressiveEnabled) {
+                    expressiveEnterTransition(!reducedMotion)
                 } else {
-                    rootSectionEnterTransition(
-                        initialRoute = initialState.destination.route.orEmpty(),
-                        targetRoute = targetState.destination.route.orEmpty()
-                    ) ?: if (expressiveEnabled) expressiveEnterTransition() else cornerEnterTransition()
+                    cornerEnterTransition(!reducedMotion)
                 }
             },
             exitTransition = {
-                if (reducedMotion) {
-                    ExitTransition.None
+                rootSectionExitTransition(
+                    initialRoute = initialState.destination.route.orEmpty(),
+                    targetRoute = targetState.destination.route.orEmpty(),
+                    motionEnabled = !reducedMotion,
+                ) ?: if (expressiveEnabled) {
+                    expressiveExitTransition(!reducedMotion)
                 } else {
-                    rootSectionExitTransition(
-                        initialRoute = initialState.destination.route.orEmpty(),
-                        targetRoute = targetState.destination.route.orEmpty()
-                    ) ?: if (expressiveEnabled) expressiveExitTransition() else cornerExitTransition()
+                    cornerExitTransition(!reducedMotion)
                 }
             },
             popEnterTransition = {
-                if (reducedMotion) {
-                    EnterTransition.None
+                rootSectionEnterTransition(
+                    initialRoute = initialState.destination.route.orEmpty(),
+                    targetRoute = targetState.destination.route.orEmpty(),
+                    motionEnabled = !reducedMotion,
+                ) ?: if (expressiveEnabled) {
+                    expressivePopEnterTransition(!reducedMotion)
                 } else {
-                    rootSectionEnterTransition(
-                        initialRoute = initialState.destination.route.orEmpty(),
-                        targetRoute = targetState.destination.route.orEmpty()
-                    ) ?: if (expressiveEnabled) expressivePopEnterTransition() else cornerPopEnterTransition()
+                    cornerPopEnterTransition(!reducedMotion)
                 }
             },
             popExitTransition = {
-                if (reducedMotion) {
-                    ExitTransition.None
+                rootSectionExitTransition(
+                    initialRoute = initialState.destination.route.orEmpty(),
+                    targetRoute = targetState.destination.route.orEmpty(),
+                    motionEnabled = !reducedMotion,
+                ) ?: if (expressiveEnabled) {
+                    expressivePopExitTransition(!reducedMotion)
                 } else {
-                    rootSectionExitTransition(
-                        initialRoute = initialState.destination.route.orEmpty(),
-                        targetRoute = targetState.destination.route.orEmpty()
-                    ) ?: if (expressiveEnabled) expressivePopExitTransition() else cornerPopExitTransition()
+                    cornerPopExitTransition(!reducedMotion)
                 }
             }
         ) {
@@ -1450,22 +1456,10 @@ fun MainScaffold(
 
         AnimatedVisibility(
             visible = appStyleMode != 1,
-            enter = if (reducedMotion) {
-                EnterTransition.None
-            } else {
-                slideInVertically(
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
-                    initialOffsetY = { it / 3 },
-                ) + fadeIn(animationSpec = tween(160))
-            },
-            exit = if (reducedMotion) {
-                ExitTransition.None
-            } else {
-                slideOutVertically(
-                    animationSpec = tween(160, easing = FastOutSlowInEasing),
-                    targetOffsetY = { it / 4 },
-                ) + fadeOut(animationSpec = tween(120))
-            },
+            // The bar is a sheet-like surface: it rises with weight and settles, and clears out
+            // faster than it arrived.
+            enter = LiquidAnim.sheetEnter(!reducedMotion),
+            exit = LiquidAnim.sheetExit(!reducedMotion),
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             PluginSurfaceExtensionHost("bottom_bar", screenNavController) {
@@ -1658,12 +1652,12 @@ private fun DolphyUnifiedBottomBar(
                 val shape = RoundedCornerShape(24.dp)
                 val containerColor by animateColorAsState(
                     targetValue = if (item.selected) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.surfaceContainer,
-                    animationSpec = if (animationsEnabled) tween(180) else snap(),
+                    animationSpec = LiquidAnim.state(animationsEnabled),
                     label = "bottom_bar_container",
                 )
                 val contentColor by animateColorAsState(
                     targetValue = if (item.selected) MaterialTheme.colorScheme.onPrimaryFixed else MaterialTheme.colorScheme.onSurfaceVariant,
-                    animationSpec = if (animationsEnabled) tween(180) else snap(),
+                    animationSpec = LiquidAnim.state(animationsEnabled),
                     label = "bottom_bar_content",
                 )
                 Row(
@@ -1672,13 +1666,7 @@ private fun DolphyUnifiedBottomBar(
                         .background(containerColor, shape)
                         .clickable(onClick = item.onClick)
                         .padding(horizontal = if (item.selected) 16.dp else 12.dp, vertical = 12.dp)
-                        .animateContentSize(
-                            animationSpec = if (animationsEnabled) {
-                                spring(stiffness = Spring.StiffnessMediumLow)
-                            } else {
-                                snap()
-                            }
-                        ),
+                        .animateContentSize(animationSpec = LiquidAnim.state(animationsEnabled)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -1690,14 +1678,21 @@ private fun DolphyUnifiedBottomBar(
                     AnimatedVisibility(
                         visible = item.selected,
                         enter = if (animationsEnabled) {
-                            fadeIn(animationSpec = tween(120)) +
-                                expandHorizontally(animationSpec = tween(180, easing = FastOutSlowInEasing))
+                            fadeIn(animationSpec = tween(LiquidMotion.StateMillis, easing = LiquidMotion.EnterEasing)) +
+                                expandHorizontally(
+                                    animationSpec = spring(
+                                        dampingRatio = LiquidMotion.SnapSpringDamping,
+                                        stiffness = LiquidMotion.SnapSpringStiffness,
+                                    ),
+                                )
                         } else {
                             EnterTransition.None
                         },
                         exit = if (animationsEnabled) {
-                            fadeOut(animationSpec = tween(100)) +
-                                shrinkHorizontally(animationSpec = tween(140))
+                            fadeOut(animationSpec = tween(LiquidMotion.ButtonMillis, easing = LiquidMotion.ExitEasing)) +
+                                shrinkHorizontally(
+                                    animationSpec = tween(LiquidMotion.ButtonMillis, easing = LiquidMotion.ExitEasing),
+                                )
                         } else {
                             ExitTransition.None
                         },
@@ -1882,7 +1877,7 @@ private fun LiquidNavigationLabel(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else LiquidMotion.IconMillis),
+        animationSpec = LiquidAnim.state(!reducedMotion),
         label = "liquid_navigation_content",
     )
     val selectionScale by animateFloatAsState(
@@ -1990,86 +1985,65 @@ private fun isOtherSectionRoute(route: String): Boolean {
     }
 }
 
+/**
+ * Section transitions, expressed once and routed through [LiquidAnim].
+ *
+ * The previous versions were hand-rolled tweens with four different durations per direction
+ * (160/200ms exits against 220/260ms entrances) and a 0.99 scale that was too small to see but expensive
+ * to composite. They now decelerate on the way in, accelerate on the way out, and the exit is always
+ * shorter than the entrance so the outgoing screen clears out instead of fighting the incoming one.
+ */
 private fun rootSectionEnterTransition(
     initialRoute: String,
-    targetRoute: String
+    targetRoute: String,
+    motionEnabled: Boolean = true,
 ): EnterTransition? {
     val initialIndex = rootSectionIndex(initialRoute) ?: return null
     val targetIndex = rootSectionIndex(targetRoute) ?: return null
     if (initialIndex == targetIndex) return null
-
-    return fadeIn(animationSpec = tween(durationMillis = LiquidMotion.StateMillis, easing = LinearOutSlowInEasing)) +
-        slideInHorizontally(
-            animationSpec = tween(durationMillis = LiquidMotion.CardMillis, easing = FastOutSlowInEasing),
-            initialOffsetX = { fullWidth ->
-                val dir = if (targetIndex > initialIndex) 1 else -1
-                dir * (fullWidth / 12)
-            }
-        )
+    return LiquidAnim.sectionEnter(
+        direction = if (targetIndex > initialIndex) 1 else -1,
+        motionEnabled = motionEnabled,
+    )
 }
 
 private fun rootSectionExitTransition(
     initialRoute: String,
-    targetRoute: String
+    targetRoute: String,
+    motionEnabled: Boolean = true,
 ): ExitTransition? {
     val initialIndex = rootSectionIndex(initialRoute) ?: return null
     val targetIndex = rootSectionIndex(targetRoute) ?: return null
     if (initialIndex == targetIndex) return null
-
-    return fadeOut(animationSpec = tween(durationMillis = 160, easing = FastOutLinearInEasing)) +
-        slideOutHorizontally(
-            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-            targetOffsetX = { fullWidth ->
-                val dir = if (targetIndex > initialIndex) 1 else -1
-                -dir * (fullWidth / 16)
-            },
-        )
+    return LiquidAnim.sectionExit(
+        direction = if (targetIndex > initialIndex) 1 else -1,
+        motionEnabled = motionEnabled,
+    )
 }
 
-private fun cornerEnterTransition(): EnterTransition {
-    return fadeIn(animationSpec = tween(durationMillis = LiquidMotion.StateMillis)) +
-        slideInHorizontally(
-            animationSpec = tween(durationMillis = LiquidMotion.ScreenMillis, easing = FastOutSlowInEasing),
-            initialOffsetX = { it / 10 },
-        ) +
-        scaleIn(
-            initialScale = 0.99f,
-            animationSpec = tween(durationMillis = LiquidMotion.CardMillis, easing = LinearOutSlowInEasing),
-        )
-}
+private fun cornerEnterTransition(motionEnabled: Boolean = true): EnterTransition =
+    LiquidAnim.sectionEnter(direction = 1, motionEnabled = motionEnabled)
 
-private fun cornerExitTransition(): ExitTransition {
-    return fadeOut(animationSpec = tween(durationMillis = 160)) +
-        slideOutHorizontally(
-            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            targetOffsetX = { -it / 16 },
-        )
-}
+private fun cornerExitTransition(motionEnabled: Boolean = true): ExitTransition =
+    LiquidAnim.sectionExit(direction = 1, motionEnabled = motionEnabled)
 
-private fun cornerPopEnterTransition(): EnterTransition {
-    return fadeIn(animationSpec = tween(durationMillis = LiquidMotion.StateMillis)) +
-        slideInHorizontally(
-            animationSpec = tween(durationMillis = LiquidMotion.ScreenMillis, easing = FastOutSlowInEasing),
-            initialOffsetX = { -it / 10 },
-        ) +
-        scaleIn(initialScale = 0.99f, animationSpec = tween(durationMillis = LiquidMotion.CardMillis))
-}
+private fun cornerPopEnterTransition(motionEnabled: Boolean = true): EnterTransition =
+    LiquidAnim.pagePopEnter(motionEnabled = motionEnabled)
 
-private fun cornerPopExitTransition(): ExitTransition {
-    return fadeOut(animationSpec = tween(durationMillis = 160)) +
-        slideOutHorizontally(
-            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-            targetOffsetX = { it / 12 },
-        )
-}
+private fun cornerPopExitTransition(motionEnabled: Boolean = true): ExitTransition =
+    LiquidAnim.pagePopExit(motionEnabled = motionEnabled)
 
-private fun expressiveEnterTransition(): EnterTransition = cornerEnterTransition()
+private fun expressiveEnterTransition(motionEnabled: Boolean = true): EnterTransition =
+    LiquidAnim.sectionEnter(direction = 1, motionEnabled = motionEnabled)
 
-private fun expressiveExitTransition(): ExitTransition = cornerExitTransition()
+private fun expressiveExitTransition(motionEnabled: Boolean = true): ExitTransition =
+    LiquidAnim.sectionExit(direction = 1, motionEnabled = motionEnabled)
 
-private fun expressivePopEnterTransition(): EnterTransition = cornerPopEnterTransition()
+private fun expressivePopEnterTransition(motionEnabled: Boolean = true): EnterTransition =
+    LiquidAnim.pagePopEnter(motionEnabled = motionEnabled)
 
-private fun expressivePopExitTransition(): ExitTransition = cornerPopExitTransition()
+private fun expressivePopExitTransition(motionEnabled: Boolean = true): ExitTransition =
+    LiquidAnim.pagePopExit(motionEnabled = motionEnabled)
 
 @Composable
 fun BluetoothContainerScreen(viewModel: SpamViewModel, navController: NavController) {
@@ -4830,7 +4804,7 @@ fun AnimatedBleButton(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 600, easing = LinearEasing),
+                animation = tween(LiquidMotion.BreathMillis, easing = LiquidMotion.MoveEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "progress"
@@ -4883,10 +4857,7 @@ fun AnimatedBleButton(
 
         val cornerRadius by animateDpAsState(
             targetValue = if (isPressed && !reducedMotion) 24.dp else if (fullyRounded) 32.dp else 28.dp,
-            animationSpec = spring(
-                dampingRatio = LiquidMotion.SpringDamping,
-                stiffness = LiquidMotion.SpringStiffness,
-            ),
+            animationSpec = LiquidAnim.press(!reducedMotion),
             label = "corner"
         )
 
@@ -5583,7 +5554,7 @@ fun GradientButton(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 800, easing = LinearEasing),
+                animation = tween(LiquidMotion.BreathMillis, easing = LiquidMotion.MoveEasing),
                 repeatMode = RepeatMode.Reverse
             )
         )
@@ -5658,7 +5629,7 @@ fun ModernGradientButton(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(2000, easing = LinearEasing),
+                animation = tween(LiquidMotion.BreathMillis + 600, easing = LiquidMotion.MoveEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "buttonPulse"

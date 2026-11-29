@@ -130,17 +130,15 @@ fun DolphySlider(
                 animationSpec = if (isDragged || reducedMotion) {
                     snap()
                 } else {
-                    spring(dampingRatio = 0.86f, stiffness = 620f)
+                    // Programmatic jumps only (a preset, a reset). Soft, weight-laden settle so the
+                    // thumb reads as a body coming to rest instead of a value being written.
+                    LiquidAnim.surface<Float>(motionEnabled = true)
                 },
                 label = "dolphy_slider_position",
             )
             val expand by animateFloatAsState(
                 targetValue = if ((isDragged || isPressed) && !reducedMotion) 1f else 0f,
-                animationSpec = if (reducedMotion) {
-                    tween(durationMillis = 0)
-                } else {
-                    spring(dampingRatio = 0.72f, stiffness = 520f)
-                },
+                animationSpec = LiquidAnim.press(!reducedMotion),
                 label = "dolphy_slider_expand",
             )
             val activeTrackColor = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor

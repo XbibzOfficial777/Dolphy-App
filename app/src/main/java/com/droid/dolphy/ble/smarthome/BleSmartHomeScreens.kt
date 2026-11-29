@@ -1,5 +1,6 @@
 package com.droid.dolphy.ble.smarthome
 
+import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.DolphyIconButton
 
 import android.Manifest
@@ -214,7 +215,10 @@ fun BleSmartHomeScanScreen(navController: NavController) {
                             val scale by pulse.animateFloat(
                                 initialValue = 1f,
                                 targetValue = 1.2f,
-                                animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+                                animationSpec = infiniteRepeatable(
+                                    tween(LiquidMotion.BreathMillis, easing = FastOutSlowInEasing),
+                                    RepeatMode.Reverse,
+                                ),
                                 label = "scanPulseScale"
                             )
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {

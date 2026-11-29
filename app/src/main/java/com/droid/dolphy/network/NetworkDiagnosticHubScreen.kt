@@ -3,6 +3,7 @@ package com.droid.dolphy.network
 import android.content.ClipData
 import com.droid.dolphy.DolphyIconButton
 import com.droid.dolphy.LiquidGlassVariant
+import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.LocalLiquidGlassEnabled
 import com.droid.dolphy.LocalReducedMotionEnabled
 import com.droid.dolphy.liquidGlassSurface
@@ -2517,10 +2518,14 @@ private fun BrutePasswordDialog(
             enter = if (reducedMotion) {
                 EnterTransition.None
             } else {
-                fadeIn(animationSpec = tween(150)) +
+                // Dialogs share the app's dialog motion: a spring scale from just under full size.
+                fadeIn(animationSpec = tween(LiquidMotion.StateMillis, easing = LiquidMotion.EnterEasing)) +
                     scaleIn(
-                        initialScale = 0.98f,
-                        animationSpec = tween(durationMillis = 260),
+                        initialScale = 0.96f,
+                        animationSpec = spring(
+                            dampingRatio = LiquidMotion.SpringDamping,
+                            stiffness = LiquidMotion.SpringStiffness,
+                        ),
                     )
             },
             exit = ExitTransition.None,
@@ -2597,10 +2602,14 @@ private fun BrutePasswordDialog(
                         if (reducedMotion) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
-                            (fadeIn(animationSpec = tween(150)) +
-                                slideInVertically(animationSpec = tween(180)) { it / 3 }) togetherWith
-                                (fadeOut(animationSpec = tween(100)) +
-                                    slideOutVertically(animationSpec = tween(120)) { -it / 3 })
+                            val moveSpec = spring(
+                                dampingRatio = LiquidMotion.SpringDamping,
+                                stiffness = LiquidMotion.SpringStiffness,
+                            )
+                            (fadeIn(animationSpec = tween(LiquidMotion.StateMillis, easing = LiquidMotion.EnterEasing)) +
+                                slideInVertically(animationSpec = moveSpec) { it / 3 }) togetherWith
+                                (fadeOut(animationSpec = tween(LiquidMotion.ButtonMillis, easing = LiquidMotion.ExitEasing)) +
+                                    slideOutVertically(animationSpec = moveSpec) { -it / 4 })
                         }
                     },
                     label = "wordlist_feedback",

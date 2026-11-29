@@ -1,5 +1,6 @@
 package com.droid.dolphy.nfc.ui
 
+import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.DolphyTextField
 import com.droid.dolphy.DolphyIconButton
 
@@ -91,7 +92,10 @@ fun NfcMasterKeyScreen(navController: NavController, viewModel: NfcViewModel) {
     val scale by infinite.animateFloat(
         initialValue = 0.96f,
         targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(animation = tween(900), repeatMode = RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(
+            animation = tween(LiquidMotion.BreathMillis, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
         label = "master_key_scale",
     )
 

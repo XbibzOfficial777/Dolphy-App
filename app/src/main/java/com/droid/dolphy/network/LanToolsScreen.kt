@@ -1,5 +1,6 @@
 package com.droid.dolphy.network
 
+import com.droid.dolphy.LiquidAnim
 import com.droid.dolphy.LocalReducedMotionEnabled
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -394,7 +395,7 @@ fun CameraNetworkResultsScreen(navController: NavController) {
         } else {
             resultScale.animateTo(
                 1f,
-                spring(dampingRatio = 0.80f, stiffness = 480f),
+                LiquidAnim.press<Float>(),
             )
         }
     }

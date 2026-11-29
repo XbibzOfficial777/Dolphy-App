@@ -49,6 +49,7 @@ import androidx.navigation.NavController
 import com.droid.dolphy.DolphyIconButton
 import com.droid.dolphy.DolphySwitch
 import com.droid.dolphy.MaterialBackground
+import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.MaterialCard
 import com.droid.dolphy.R
 import com.droid.dolphy.SectionTopBar
@@ -114,8 +115,19 @@ fun PluginManagerScreen(navController: NavController) {
 private fun SafeModeAnimated(visible: Boolean) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
+        // Expanding content: the height animates on a soft spring, the fade is shorter than the
+        // expansion so the card is already opaque while it is still growing.
+        enter = fadeIn(animationSpec = tween(LiquidMotion.StateMillis, easing = LiquidMotion.EnterEasing)) +
+            expandVertically(
+                animationSpec = spring(
+                    dampingRatio = LiquidMotion.SoftSpringDamping,
+                    stiffness = LiquidMotion.SoftSpringStiffness,
+                ),
+            ),
+        exit = fadeOut(animationSpec = tween(LiquidMotion.ButtonMillis, easing = LiquidMotion.ExitEasing)) +
+            shrinkVertically(
+                animationSpec = tween(LiquidMotion.CardMillis, easing = LiquidMotion.ExitEasing),
+            ),
     ) {
         SafeModeCard()
     }
