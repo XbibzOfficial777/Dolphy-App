@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.net.Socket
+import com.droid.dolphy.net.WifiCompat
 
 /**
  * Real collectors for the Device Intelligence Hub.
@@ -317,7 +318,7 @@ class IntelCollectors(
         }
         if (result.isEmpty()) {
             val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val ipInt = wifi?.connectionInfo?.ipAddress ?: 0
+            val ipInt = WifiCompat.ipAddress(WifiCompat.connectionInfo(wifi))
             if (ipInt != 0) {
                 val base = "${ipInt and 0xff}.${(ipInt shr 8) and 0xff}.${(ipInt shr 16) and 0xff}"
                 (1..254).forEach { last -> result += "$base.$last" to null }
@@ -329,7 +330,7 @@ class IntelCollectors(
     @Suppress("DEPRECATION")
     private fun selfWifiIp(): String? {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
-        val ipInt = runCatching { wifi.connectionInfo.ipAddress }.getOrNull() ?: 0
+        val ipInt = runCatching { WifiCompat.ipAddress(WifiCompat.connectionInfo(wifi)) }.getOrNull() ?: 0
         if (ipInt == 0) return null
         return "${ipInt and 0xff}.${(ipInt shr 8) and 0xff}.${(ipInt shr 16) and 0xff}.${(ipInt shr 24) and 0xff}"
     }

@@ -40,7 +40,7 @@ fun NrfScannerScreen(
     val colorScheme = MaterialTheme.colorScheme
 
     LaunchedEffect(Unit) {
-        val bluetoothAdapter = BluetoothAdapter.getDefaultAdapter()
+        val bluetoothAdapter = context.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter
         viewModel.initialize(context, bluetoothAdapter)
     }
 

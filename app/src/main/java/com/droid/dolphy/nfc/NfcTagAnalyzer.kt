@@ -10,6 +10,7 @@ import com.droid.dolphy.nfc.db.NfcScanEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.droid.dolphy.util.parcelableExtra
 
 object NfcTagAnalyzer {
     suspend fun analyzeIntent(intent: Intent): NfcScanEntity? = withContext(Dispatchers.IO) {
@@ -22,7 +23,7 @@ object NfcTagAnalyzer {
             return@withContext null
         }
 
-        val tag: Tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG) ?: return@withContext null
+        val tag: Tag = intent.parcelableExtra<Tag>(NfcAdapter.EXTRA_TAG) ?: return@withContext null
         val uidHex = tag.id?.toHexString(sep = " ")?.uppercase(Locale.US).orEmpty()
         val techSimple = tag.techList.orEmpty().map { it.substringAfterLast('.') }
         val techListCsv = techSimple.joinToString(", ")

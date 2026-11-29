@@ -11,7 +11,11 @@ class SmartLightManager(context: Context) : BleManager(context) {
 
     private var writeChar: BluetoothGattCharacteristic? = null
 
+    // BleManagerGattCallback still defines these as deprecated hooks; overriding them is the only
+    // supported way to plug into the library, so the overrides carry the annotation too.
+    @Deprecated("Overrides a deprecated BLE library hook")
     override fun getGattCallback(): BleManagerGattCallback = object : BleManagerGattCallback() {
+        @Deprecated("Overrides a deprecated BLE library hook")
         override fun isRequiredServiceSupported(gatt: BluetoothGatt): Boolean {
 
 
@@ -38,10 +42,12 @@ class SmartLightManager(context: Context) : BleManager(context) {
             return false
         }
 
+        @Deprecated("Overrides a deprecated BLE library hook")
         override fun initialize() {
 
         }
 
+        @Deprecated("Overrides a deprecated BLE library hook")
         override fun onServicesInvalidated() {
             writeChar = null
         }

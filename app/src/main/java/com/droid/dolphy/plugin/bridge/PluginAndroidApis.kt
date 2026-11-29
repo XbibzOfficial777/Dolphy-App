@@ -64,6 +64,7 @@ import android.bluetooth.BluetoothGattServerCallback
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothSocket
 import android.os.ParcelUuid
+import com.droid.dolphy.net.WifiCompat
 
 
 
@@ -1091,6 +1092,7 @@ class PluginAndroidApis(
                 }
             }
 
+            @Deprecated("Platform callback deprecated in API 33; the value overload is below")
             override fun onCharacteristicRead(
                 gatt: BluetoothGatt,
                 characteristic: BluetoothGattCharacteristic,
@@ -1110,7 +1112,7 @@ class PluginAndroidApis(
                     )
                 }
             }
-
+            @Deprecated("Platform callback deprecated in API 33; the value overload is below")
             override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
                 @Suppress("DEPRECATION")
                 val value = characteristic.value ?: ByteArray(0)
@@ -1996,25 +1998,25 @@ class PluginAndroidApis(
         val wm = wifiManager ?: return "{}"
         return try {
             @Suppress("DEPRECATION")
-            val info = wm.connectionInfo
-            val dhcp = wm.dhcpInfo
+            val info = WifiCompat.connectionInfo(wm)
+            val dhcp = WifiCompat.dhcpInfo(wm)
             val cm = appCtx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
             JSONObject()
-                .put("ssid", info?.ssid?.trim('"') ?: "")
-                .put("bssid", info?.bssid ?: "")
+                .put("ssid", WifiCompat.ssid(info) ?: "")
+                .put("bssid", WifiCompat.bssid(info) ?: "")
                 .put("rssi", info?.rssi ?: 0)
                 .put("linkSpeed", info?.linkSpeed ?: 0)
                 .put("frequency", if (Build.VERSION.SDK_INT >= 21) info?.frequency ?: 0 else 0)
                 .put("channel", freqToChannel(info?.frequency ?: 0))
-                .put("ip", intToIpLocal(info?.ipAddress ?: 0))
+                .put("ip", intToIpLocal(WifiCompat.ipAddress(info)))
                 .put("gateway", intToIpLocal(dhcp?.gateway ?: 0))
                 .put("netmask", intToIpLocal(dhcp?.netmask ?: 0))
                 .put("dns1", intToIpLocal(dhcp?.dns1 ?: 0))
                 .put("dns2", intToIpLocal(dhcp?.dns2 ?: 0))
                 .put("serverAddress", intToIpLocal(dhcp?.serverAddress ?: 0))
                 .put("leaseDuration", dhcp?.leaseDuration ?: 0)
-                .put("networkId", info?.networkId ?: -1)
+                .put("networkId", WifiCompat.networkId(info))
                 .put("isWifi", caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true)
                 .put("downKbps", caps?.linkDownstreamBandwidthKbps ?: 0)
                 .put("upKbps", caps?.linkUpstreamBandwidthKbps ?: 0)
@@ -2026,14 +2028,14 @@ class PluginAndroidApis(
     fun wifiDhcpInfoJson(): String {
         val wm = wifiManager ?: return "{}"
         return try {
-            val dhcp = wm.dhcpInfo ?: return "{}"
+            val dhcp = WifiCompat.dhcpInfo(wm) ?: return "{}"
             JSONObject()
-                .put("ip", intToIpLocal(dhcp.ipAddress))
-                .put("gateway", intToIpLocal(dhcp.gateway))
-                .put("netmask", intToIpLocal(dhcp.netmask))
-                .put("dns1", intToIpLocal(dhcp.dns1))
-                .put("dns2", intToIpLocal(dhcp.dns2))
-                .put("serverAddress", intToIpLocal(dhcp.serverAddress))
+                .put("ip", intToIpLocal(WifiCompat.dhcpIpAddress(dhcp)))
+                .put("gateway", intToIpLocal(WifiCompat.dhcpGateway(dhcp)))
+                .put("netmask", intToIpLocal(WifiCompat.dhcpNetmask(dhcp)))
+                .put("dns1", intToIpLocal(WifiCompat.dhcpDns1(dhcp)))
+                .put("dns2", intToIpLocal(WifiCompat.dhcpDns2(dhcp)))
+                .put("serverAddress", intToIpLocal(WifiCompat.dhcpServerAddress(dhcp)))
                 .put("leaseDuration", dhcp.leaseDuration)
                 .toString()
         } catch (_: Exception) { "{}" }
@@ -2071,7 +2073,7 @@ class PluginAndroidApis(
             else ""
         } else {
             @Suppress("DEPRECATION")
-            wifiManager?.connectionInfo?.macAddress ?: ""
+            WifiCompat.macAddress(WifiCompat.connectionInfo(wifiManager)) ?: ""
         }
     } catch (_: Exception) { "" }
 

@@ -150,7 +150,7 @@ class NrfScannerViewModel : ViewModel() {
                             when (characteristic.uuid.toString().lowercase()) {
                                 "00002a19-0000-1000-8000-00805f9b34fb" -> {
 
-                                    val batteryLevel = characteristic.getIntValue(BluetoothGattCharacteristic.FORMAT_UINT8, 0)
+                                    val batteryLevel = characteristic.uint8At(0)
                                     updateDeviceBattery(device.address, batteryLevel)
                                 }
                             }
@@ -420,3 +420,13 @@ class NrfScannerViewModel : ViewModel() {
     }
 }
 
+/**
+ * Reads one unsigned byte out of the characteristic's value.
+ * `BluetoothGattCharacteristic.getIntValue` is deprecated, and the value itself is only exposed
+ * through the deprecated getter before API 33, so the read is confined to this one place.
+ */
+@Suppress("DEPRECATION")
+private fun BluetoothGattCharacteristic.uint8At(offset: Int): Int {
+    val raw = value ?: return -1
+    return if (offset in raw.indices) raw[offset].toInt() and 0xFF else -1
+}

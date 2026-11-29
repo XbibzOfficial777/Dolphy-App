@@ -43,6 +43,7 @@ import android.nfc.tech.MifareUltralight
 import android.nfc.tech.Ndef
 import android.nfc.tech.NfcA
 import android.os.ParcelUuid
+import com.droid.dolphy.net.WifiCompat
 
 
 
@@ -130,14 +131,14 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
         val wm = wifiManager ?: return "{}"
         return try {
             @Suppress("DEPRECATION")
-            val info = wm.connectionInfo
-            val dhcp = wm.dhcpInfo
+            val info = WifiCompat.connectionInfo(wm)
+            val dhcp = WifiCompat.dhcpInfo(wm)
             JSONObject()
-                .put("ssid", info?.ssid?.trim('"') ?: "")
-                .put("bssid", info?.bssid ?: "")
+                .put("ssid", WifiCompat.ssid(info) ?: "")
+                .put("bssid", WifiCompat.bssid(info) ?: "")
                 .put("rssi", info?.rssi ?: 0)
                 .put("linkSpeed", info?.linkSpeed ?: 0)
-                .put("ip", intToIp(info?.ipAddress ?: 0))
+                .put("ip", intToIp(WifiCompat.ipAddress(info)))
                 .put("gateway", intToIp(dhcp?.gateway ?: 0))
                 .put("netmask", intToIp(dhcp?.netmask ?: 0))
                 .put("dns1", intToIp(dhcp?.dns1 ?: 0))

@@ -1,5 +1,6 @@
 package com.droid.dolphy.qr
 
+import android.content.ClipData
 import com.droid.dolphy.DolphyIconButton
 
 import androidx.compose.foundation.Image
@@ -26,7 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +52,7 @@ import com.droid.dolphy.OrangeAccent
 import com.droid.dolphy.SectionTopBar
 import com.droid.dolphy.m3SegmentedItems
 import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 
 @Serializable
 data class SavedQrCode(
@@ -363,6 +366,8 @@ fun QrDetailScreen(qrId: String, navController: NavController) {
     val viewModel: QrToolsViewModel = viewModel { QrToolsViewModel(context) }
     val qr = viewModel.savedQrs.value.find { it.id == qrId }
     val accentColor = MaterialTheme.colorScheme.primary
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
 
     Box(modifier = Modifier.fillMaxSize()) {
         MaterialBackground(accentColor = accentColor) {
@@ -422,11 +427,12 @@ fun QrDetailScreen(qrId: String, navController: NavController) {
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        val clipboardManager = LocalClipboardManager.current
                         com.droid.dolphy.AccentButton(
                             onClick = {
-                                clipboardManager.setText(AnnotatedString(qr.content))
-                                Toast.makeText(context, "Disalin ke papan klip", Toast.LENGTH_SHORT).show()
+                                scope.launch {
+                                    clipboard.setClipEntry(ClipData.newPlainText("QR", qr.content).toClipEntry())
+                                    Toast.makeText(context, "Disalin ke papan klip", Toast.LENGTH_SHORT).show()
+                                }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                             shape = RoundedCornerShape(12.dp)
@@ -580,12 +586,13 @@ fun QrAudioSpooferScreen(
             ) {
                 Text(qrUrl, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 if (isStarted && serverIp != null) {
-                    val clipboardManager = LocalClipboardManager.current
                     val context = LocalContext.current
                     DolphyIconButton(
                         onClick = {
-                            clipboardManager.setText(AnnotatedString(qrUrl))
-                            Toast.makeText(context, "URL disalin ke papan klip", Toast.LENGTH_SHORT).show()
+                            scope.launch {
+                                clipboard.setClipEntry(ClipData.newPlainText("QR URL", qrUrl).toClipEntry())
+                                Toast.makeText(context, "URL disalin ke papan klip", Toast.LENGTH_SHORT).show()
+                            }
                         },
                         modifier = Modifier.size(32.dp)
                     ) {

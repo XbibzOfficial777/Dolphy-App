@@ -164,6 +164,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import com.droid.dolphy.net.WifiCompat
 
 private data class HubWifiNetwork(
     val ssid: String,
@@ -456,7 +457,7 @@ fun NetworkDiagnosticHubScreen(navController: NavController) {
     fun getGatewayIpAddress(context: Context): String? {
         return try {
             val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            val dhcpInfo = wifiManager.dhcpInfo
+            val dhcpInfo = WifiCompat.dhcpInfo(wifiManager)
             dhcpIntToIpv4(dhcpInfo.gateway)
         } catch (e: Exception) {
             null
@@ -467,15 +468,15 @@ fun NetworkDiagnosticHubScreen(navController: NavController) {
     fun getDhcpDnsServers(context: Context): List<String> {
         return try {
             val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            val dhcp = wifiManager.dhcpInfo
-            listOfNotNull(dhcpIntToIpv4(dhcp.dns1), dhcpIntToIpv4(dhcp.dns2)).distinct()
+            val dhcp = WifiCompat.dhcpInfo(wifiManager)
+            listOfNotNull(dhcpIntToIpv4(WifiCompat.dhcpDns1(dhcp)), dhcpIntToIpv4(WifiCompat.dhcpDns2(dhcp))).distinct()
         } catch (_: Exception) {
             emptyList()
         }
     }
 
     fun currentSsid(): String? {
-        val raw = runCatching { wifiManager.connectionInfo?.ssid }.getOrNull() ?: return null
+        val raw = runCatching { WifiCompat.ssid(WifiCompat.connectionInfo(wifiManager)) }.getOrNull() ?: return null
         val normalized = raw.trim().trim('"')
         return normalized.takeIf { it.isNotBlank() && !it.equals("unknown ssid", ignoreCase = true) }
     }
@@ -2076,7 +2077,7 @@ private data class WifiAttemptResult(
 
 private fun currentCompletedWifiSsid(wifiManager: WifiManager): String? {
     return try {
-        val info = wifiManager.connectionInfo ?: return null
+        val info = WifiCompat.connectionInfo(wifiManager) ?: return null
         if (info.supplicantState != SupplicantState.COMPLETED) return null
         val raw = info.ssid?.trim('"').orEmpty()
         if (raw.isEmpty() || raw == "<unknown ssid>") null else raw
@@ -2087,7 +2088,7 @@ private fun currentCompletedWifiSsid(wifiManager: WifiManager): String? {
 
 private fun isFullyConnectedToSsid(wifiManager: WifiManager, cleanSsid: String): Boolean {
     return try {
-        val info = wifiManager.connectionInfo ?: return false
+        val info = WifiCompat.connectionInfo(wifiManager) ?: return false
         val ssid = info.ssid?.trim('"').orEmpty()
         if (ssid.isEmpty() || ssid == "<unknown ssid>" || ssid != cleanSsid) return false
         info.supplicantState == SupplicantState.COMPLETED
@@ -2098,7 +2099,7 @@ private fun isFullyConnectedToSsid(wifiManager: WifiManager, cleanSsid: String):
 
 private fun isBusyOnSsid(wifiManager: WifiManager, cleanSsid: String): Boolean {
     return try {
-        val info = wifiManager.connectionInfo ?: return false
+        val info = WifiCompat.connectionInfo(wifiManager) ?: return false
         val ssid = info.ssid?.trim('"').orEmpty()
         if (ssid != cleanSsid) return false
         when (info.supplicantState) {
@@ -2255,7 +2256,7 @@ private fun testPasswordLegacy(
         val deadline = System.currentTimeMillis() + 18_000
         var stableSince = -1L
         while (System.currentTimeMillis() < deadline) {
-            val info = wifiManager.connectionInfo
+            val info = WifiCompat.connectionInfo(wifiManager)
             val good = info != null &&
                 info.networkId == netId &&
                 info.ssid?.trim('"') == cleanSsid &&

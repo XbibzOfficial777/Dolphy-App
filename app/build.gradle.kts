@@ -109,6 +109,7 @@ android {
             excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             // Netty transitively ships a Reactor BlockHound service registration whose class is
             // not on the runtime classpath; drop the descriptor instead of letting R8 warn about it.
+            excludes += "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
             excludes += "/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
         }
 

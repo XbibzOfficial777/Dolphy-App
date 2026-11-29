@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.droid.dolphy.net.WifiCompat
 
 /**
  * The only Wi-Fi connection path in the hub.
@@ -114,7 +115,7 @@ class WifiProvisioningManager(private val context: Context) {
     @Suppress("DEPRECATION")
     private fun currentSsid(): String? {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return null
-        val raw = runCatching { wifi.connectionInfo.ssid }.getOrNull() ?: return null
+        val raw = runCatching { WifiCompat.ssid(WifiCompat.connectionInfo(wifi)) }.getOrNull() ?: return null
         return raw.trim('"')
     }
 }
