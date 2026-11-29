@@ -122,12 +122,15 @@ android {
 
 // Ktor drags a Reactor BlockHound service registration into merged_java_res. That artifact is
 // produced before AGP's packaging filters run, so R8 reports a reference to a class that is not
-// on the runtime classpath. Dropping the descriptor from the incoming jars fixes it at the source.
+// on the runtime classpath. Adding the pattern to the merge task's own `excludes` set removes the
+// descriptor where it enters the build.
 gradle.taskGraph.whenReady {
-    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JavaResource") }.configureEach {
-        (this as? com.android.build.gradle.tasks.MergeJavaResource)?.exclude(
-            "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
-        )
+    allprojects {
+        tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JavaResource") }.configureEach {
+            if (this is com.android.build.gradle.internal.tasks.MergeJavaResourceTask) {
+                excludes.add("META-INF/services/reactor.blockhound.integration.BlockHoundIntegration")
+            }
+        }
     }
 }
 
