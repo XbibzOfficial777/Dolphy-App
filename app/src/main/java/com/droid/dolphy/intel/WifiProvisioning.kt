@@ -80,7 +80,7 @@ fun parseWifiQrPayload(payload: String): WifiSuggestionResult {
         return WifiSuggestionResult.Rejected(WifiSuggestionRejection.EmptySsid)
     }
     val body = trimmed.substringAfter(':')
-    val fields = body.split(';')
+    val fields = splitUnescaped(body)
     var ssid = ""
     var password = ""
     var security = WifiSecurityMode.Wpa2
@@ -102,6 +102,32 @@ fun parseWifiQrPayload(payload: String): WifiSuggestionResult {
         }
     }
     return validateSuggestion(ssid, password, security)
+}
+
+/**
+ * Splits a Wi-Fi QR body on `;` while honouring backslash escapes, so a passphrase containing a
+ * semicolon (`P:p\;ass1234`) survives parsing instead of being truncated.
+ */
+internal fun splitUnescaped(body: String): List<String> {
+    val fields = mutableListOf<String>()
+    val current = StringBuilder()
+    var escaped = false
+    for (char in body) {
+        when {
+            escaped -> {
+                current.append('\\').append(char)
+                escaped = false
+            }
+            char == '\\' -> escaped = true
+            char == ';' -> {
+                fields += current.toString()
+                current.clear()
+            }
+            else -> current.append(char)
+        }
+    }
+    if (current.isNotEmpty()) fields += current.toString()
+    return fields
 }
 
 private fun String.unescapeWifiField(): String = buildString {

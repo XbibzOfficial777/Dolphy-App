@@ -176,6 +176,8 @@ dependencies {
     implementation(libs.kotlinx.datetime)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
+    // org.json ships inside android.jar, whose methods throw in local JVM tests; use the real impl.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

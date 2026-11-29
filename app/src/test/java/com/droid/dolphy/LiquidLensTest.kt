@@ -54,9 +54,10 @@ class LiquidLensTest {
             LiquidLens.ReferenceProfileDepthPx,
             0.001f,
         )
+        // The cap applies, not a linear result: a very large shape still yields the ceiling.
         assertEquals(
             LiquidLens.ProfileDepthMaxDp,
-            LiquidLens.profileDepthPx(LiquidLens.ReferenceProfileDepthPx),
+            LiquidLens.profileDepthPx(LiquidLens.ReferenceProfileDepthPx * 10f),
         )
     }
 
