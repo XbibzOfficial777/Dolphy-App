@@ -90,6 +90,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.droid.dolphy.bluetooth.audio.AudioScannerScreen
+import com.droid.dolphy.intel.DeviceIntelHubScreen
+import com.droid.dolphy.intel.WifiProvisioningScreen
 import com.droid.dolphy.bluetooth.audio.BtAudioStressRunScreen
 import com.droid.dolphy.bluetooth.audio.BtAudioStressScanScreen
 import com.droid.dolphy.network.CameraNetworkResultsScreen
@@ -1142,6 +1144,10 @@ fun MainScaffold(
             composable("other/lan_scanner") { LanToolsScreen(screenNavController) }
 
             composable("other/security_lab") { SecurityLabScreen(screenNavController) }
+            composable("intel_hub") { DeviceIntelHubScreen(screenNavController) }
+            composable("other/intel_hub") { DeviceIntelHubScreen(screenNavController) }
+            composable("wifi_provisioning") { WifiProvisioningScreen(screenNavController) }
+            composable("other/wifi_provisioning") { WifiProvisioningScreen(screenNavController) }
             composable("lan_scanner_run") { LanScannerScreen(screenNavController) }
             composable("other/lan_scanner_run") { LanScannerScreen(screenNavController) }
             composable("lan_camera_scan") { CameraNetworkScanScreen(screenNavController) }

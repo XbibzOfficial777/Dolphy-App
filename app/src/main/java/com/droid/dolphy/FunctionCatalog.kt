@@ -62,8 +62,12 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
     val lanDesc = stringResource(R.string.lan_tools_subtitle)
     val securityLabTitle = stringResource(R.string.security_lab_title)
     val securityLabDesc = stringResource(R.string.security_lab_card_description)
+    val intelHubTitle = stringResource(R.string.intel_hub_title)
+    val intelHubDesc = stringResource(R.string.intel_hub_card_description)
+    val wifiProvTitle = stringResource(R.string.wifi_provisioning_title)
+    val wifiProvDesc = stringResource(R.string.wifi_provisioning_card_description)
 
-    return androidx.compose.runtime.remember(bySection, irFlipperTitle, securityLabTitle) {
+    return androidx.compose.runtime.remember(bySection, irFlipperTitle, securityLabTitle, intelHubTitle) {
         fun plugins(section: String): List<FunctionDestination> {
             return bySection[section].orEmpty().map { card ->
                 FunctionDestination(
@@ -103,6 +107,8 @@ fun functionDestinationSections(): List<Pair<String, List<FunctionDestination>>>
             FunctionDestination(Icons.Default.Cast, tvCastTitle, tvCastDesc, "other/smarttv_cast", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Router, lanTitle, lanDesc, "other/lan_scanner", OtherSections.OTHER),
             FunctionDestination(Icons.Default.Security, securityLabTitle, securityLabDesc, "other/security_lab", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Devices, intelHubTitle, intelHubDesc, "other/intel_hub", OtherSections.OTHER),
+            FunctionDestination(Icons.Default.Wifi, wifiProvTitle, wifiProvDesc, "other/wifi_provisioning", OtherSections.OTHER),
         ) + plugins(OtherSections.OTHER)
 
         val pluginSection = plugins(OtherSections.PLUGINS)
