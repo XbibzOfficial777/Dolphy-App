@@ -46,9 +46,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.BluetoothSearching
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BluetoothSearching
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DevicesOther
 import androidx.compose.material.icons.filled.Headset
@@ -1081,7 +1081,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
         BtDeviceKind.Headphones -> Icons.Default.Headset
         BtDeviceKind.Tv -> Icons.Default.Tv
         BtDeviceKind.Wearable -> Icons.Default.Watch
-        BtDeviceKind.Other -> if (isSearching) Icons.Default.BluetoothSearching else Icons.Default.DevicesOther
+        BtDeviceKind.Other -> if (isSearching) Icons.AutoMirrored.Filled.BluetoothSearching else Icons.Default.DevicesOther
     }
 }
 

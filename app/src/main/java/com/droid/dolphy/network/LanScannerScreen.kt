@@ -332,8 +332,8 @@ fun LanScannerScreen(navController: NavController) {
                 return@launch
             }
 
-            val selfIp = localIp.hostAddress
-            val subnet = localIp.hostAddress.substringBeforeLast(".")
+            val selfIp = localIp.hostAddress?.takeIf { it.isNotBlank() } ?: return@launch
+            val subnet = selfIp.substringBeforeLast(".")
             currentSubnet = "$subnet.*"
 
             val foundDevices = mutableListOf<LanDevice>()
@@ -893,7 +893,7 @@ private fun getLocalIpAddress(): InetAddress? {
             val addrs = Collections.list(intf.inetAddresses)
             for (addr in addrs) {
                 if (!addr.isLoopbackAddress) {
-                    val sAddr = addr.hostAddress
+                    val sAddr = addr.hostAddress ?: continue
                     if (sAddr.contains(":")) continue
                     return addr
                 }

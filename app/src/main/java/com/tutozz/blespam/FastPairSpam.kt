@@ -61,12 +61,10 @@ class FastPairSpam : Spammer {
 
     )
 
-    lateinit var devicesAdvertiseData: Array<AdvertiseData>
     private var loop = 0
     private val executor = Executors.newSingleThreadExecutor()
 
-    init {
-        devicesAdvertiseData = devices.map { device ->
+    val devicesAdvertiseData: Array<AdvertiseData> = devices.map { device ->
             val modelId = device.value.removePrefix("0x").toLong(16).toInt()
             val data = AdvertiseData.Builder()
                 .addManufacturerData(0x00E0, Helper.convertHexToByteArray("0F${device.value}"))
@@ -74,7 +72,6 @@ class FastPairSpam : Spammer {
                 .build()
             data
         }.toTypedArray()
-    }
 
     override fun start() {
         executor.execute @androidx.annotation.RequiresPermission(android.Manifest.permission.BLUETOOTH_ADVERTISE) {

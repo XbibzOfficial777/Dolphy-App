@@ -12,7 +12,6 @@ class ContinuitySpam(private val type: ContinuityType, var crashMode: Boolean = 
 
     private var _isSpamming = false
 
-    lateinit var devices: Array<ContinuityDevice>
 
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
 
@@ -55,40 +54,38 @@ class ContinuitySpam(private val type: ContinuityType, var crashMode: Boolean = 
         }
     }
 
-    init {
-        devices = when (type) {
-            ContinuityType.DEVICE -> arrayOf(
-                ContinuityDevice("0E20", "AirPods Pro", ContinuityType.DEVICE),
-                ContinuityDevice("0A20", "AirPods Max", ContinuityType.DEVICE),
-                ContinuityDevice("0220", "AirPods", ContinuityType.DEVICE),
-                ContinuityDevice("0F20", "AirPods 2nd Gen", ContinuityType.DEVICE),
-                ContinuityDevice("1320", "AirPods 3rd Gen", ContinuityType.DEVICE),
-                ContinuityDevice("1420", "AirPods Pro 2nd Gen", ContinuityType.DEVICE),
-                ContinuityDevice("1020", "Beats Flex", ContinuityType.DEVICE),
-                ContinuityDevice("0620", "Beats Solo 3", ContinuityType.DEVICE),
-                ContinuityDevice("0320", "Powerbeats 3", ContinuityType.DEVICE),
-                ContinuityDevice("0B20", "Powerbeats Pro", ContinuityType.DEVICE),
-                ContinuityDevice("0C20", "Beats Solo Pro", ContinuityType.DEVICE),
-                ContinuityDevice("1120", "Beats Studio Buds", ContinuityType.DEVICE)
-            )
-            ContinuityType.ACTION -> arrayOf(
-                ContinuityDevice("0520", "Apple TV Setup", ContinuityType.ACTION),
-                ContinuityDevice("0020", "Apple TV Pair", ContinuityType.ACTION),
-                ContinuityDevice("0220", "Apple TV New User", ContinuityType.ACTION),
-                ContinuityDevice("0320", "Apple TV AppleID Setup", ContinuityType.ACTION),
-                ContinuityDevice("0420", "Apple TV Wireless Audio Sync", ContinuityType.ACTION),
-                ContinuityDevice("0620", "Apple TV Homekit Setup", ContinuityType.ACTION),
-                ContinuityDevice("0820", "Apple TV Keyboard", ContinuityType.ACTION),
-                ContinuityDevice("0920", "Apple TV Connecting to Network", ContinuityType.ACTION),
-                ContinuityDevice("1320", "Setup New Phone", ContinuityType.ACTION),
-                ContinuityDevice("0B20", "Transfer Phone Number", ContinuityType.ACTION),
-                ContinuityDevice("0C20", "TV Color Balance", ContinuityType.ACTION)
-            )
-            ContinuityType.NOTYOURDEVICE -> arrayOf(
-                ContinuityDevice("0055", "Not Your Device", ContinuityType.NOTYOURDEVICE),
-                ContinuityDevice("0030", "Not Your Device 2", ContinuityType.NOTYOURDEVICE)
-            )
-        }
+    val devices: Array<ContinuityDevice> = when (type) {
+        ContinuityType.DEVICE -> arrayOf(
+            ContinuityDevice("0E20", "AirPods Pro", ContinuityType.DEVICE),
+            ContinuityDevice("0A20", "AirPods Max", ContinuityType.DEVICE),
+            ContinuityDevice("0220", "AirPods", ContinuityType.DEVICE),
+            ContinuityDevice("0F20", "AirPods 2nd Gen", ContinuityType.DEVICE),
+            ContinuityDevice("1320", "AirPods 3rd Gen", ContinuityType.DEVICE),
+            ContinuityDevice("1420", "AirPods Pro 2nd Gen", ContinuityType.DEVICE),
+            ContinuityDevice("1020", "Beats Flex", ContinuityType.DEVICE),
+            ContinuityDevice("0620", "Beats Solo 3", ContinuityType.DEVICE),
+            ContinuityDevice("0320", "Powerbeats 3", ContinuityType.DEVICE),
+            ContinuityDevice("0B20", "Powerbeats Pro", ContinuityType.DEVICE),
+            ContinuityDevice("0C20", "Beats Solo Pro", ContinuityType.DEVICE),
+            ContinuityDevice("1120", "Beats Studio Buds", ContinuityType.DEVICE)
+        )
+        ContinuityType.ACTION -> arrayOf(
+            ContinuityDevice("0520", "Apple TV Setup", ContinuityType.ACTION),
+            ContinuityDevice("0020", "Apple TV Pair", ContinuityType.ACTION),
+            ContinuityDevice("0220", "Apple TV New User", ContinuityType.ACTION),
+            ContinuityDevice("0320", "Apple TV AppleID Setup", ContinuityType.ACTION),
+            ContinuityDevice("0420", "Apple TV Wireless Audio Sync", ContinuityType.ACTION),
+            ContinuityDevice("0620", "Apple TV Homekit Setup", ContinuityType.ACTION),
+            ContinuityDevice("0820", "Apple TV Keyboard", ContinuityType.ACTION),
+            ContinuityDevice("0920", "Apple TV Connecting to Network", ContinuityType.ACTION),
+            ContinuityDevice("1320", "Setup New Phone", ContinuityType.ACTION),
+            ContinuityDevice("0B20", "Transfer Phone Number", ContinuityType.ACTION),
+            ContinuityDevice("0C20", "TV Color Balance", ContinuityType.ACTION)
+        )
+        ContinuityType.NOTYOURDEVICE -> arrayOf(
+            ContinuityDevice("0055", "Not Your Device", ContinuityType.NOTYOURDEVICE),
+            ContinuityDevice("0030", "Not Your Device 2", ContinuityType.NOTYOURDEVICE)
+        )
     }
 
     private fun toHexByte(b: Int): String = String.format("%02X", b and 0xFF)

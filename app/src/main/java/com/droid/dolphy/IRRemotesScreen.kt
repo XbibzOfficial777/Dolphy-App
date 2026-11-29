@@ -47,10 +47,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeMute
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.List as ListIcon
+import androidx.compose.material.icons.automirrored.filled.List as ListIcon
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -1015,7 +1019,7 @@ private fun categoryIcon(catId: String): ImageVector {
         "_converted_" -> Icons.Default.Home
         "acs" -> Icons.Default.AcUnit
         "air_purifiers" -> Icons.Default.Air
-        "audio_and_video_receivers" -> Icons.Default.VolumeUp
+        "audio_and_video_receivers" -> Icons.AutoMirrored.Filled.VolumeUp
         "bidet" -> Icons.Default.Water
         "blu-ray", "dvd_players", "cd_players", "vcr", "laserdisc", "minidisc" -> Icons.Default.DiscFull
         "cameras" -> Icons.Default.CameraAlt
@@ -1928,15 +1932,15 @@ private fun actionIcon(action: UniversalSignalAction): ImageVector? {
     val key = action.signalName.lowercase()
     return when {
         key == "power" || key == "off" || key == "on" -> Icons.Default.Power
-        key == "vol_up" -> Icons.Default.VolumeUp
-        key == "vol_dn" -> Icons.Default.VolumeDown
+        key == "vol_up" -> Icons.AutoMirrored.Filled.VolumeUp
+        key == "vol_dn" -> Icons.AutoMirrored.Filled.VolumeDown
         key == "ch_next" -> Icons.Default.KeyboardArrowUp
         key == "ch_prev" -> Icons.Default.KeyboardArrowDown
         key == "next" -> Icons.Default.SkipNext
         key == "prev" -> Icons.Default.SkipPrevious
         key == "play" -> Icons.Default.PlayArrow
         key == "pause" -> Icons.Default.Pause
-        key == "mute" -> Icons.Default.VolumeMute
+        key == "mute" -> Icons.AutoMirrored.Filled.VolumeMute
         else -> null
     }
 }
@@ -3485,7 +3489,7 @@ private fun iconForRemoteButton(button: IrButton): ImageVector? {
         containsAny(lower, listOf("home")) -> Icons.Default.Home
         containsAny(lower, listOf("back", "return")) -> Icons.AutoMirrored.Filled.ArrowBack
         containsAny(lower, listOf("info")) -> Icons.Default.Info
-        containsAny(lower, listOf("list", "guide")) -> Icons.Default.ListIcon
+        containsAny(lower, listOf("list", "guide")) -> Icons.AutoMirrored.Filled.List
         containsAny(lower, listOf("ok", "enter", "select", "confirm", "center", "centre")) -> Icons.Default.Check
         containsAny(lower, listOf("play")) -> Icons.Default.PlayArrow
         containsAny(lower, listOf("pause")) -> Icons.Default.Pause
@@ -3494,7 +3498,7 @@ private fun iconForRemoteButton(button: IrButton): ImageVector? {
         containsAny(lower, listOf("ff", "forward")) -> Icons.Default.FastForward
         containsAny(lower, listOf("next")) -> Icons.Default.SkipNext
         containsAny(lower, listOf("prev", "previous")) -> Icons.Default.SkipPrevious
-        containsAny(lower, listOf("mute")) -> Icons.Default.VolumeMute
+        containsAny(lower, listOf("mute")) -> Icons.AutoMirrored.Filled.VolumeMute
         containsAny(lower, listOf("settings", "setup", "option", "options")) -> Icons.Default.Settings
         else -> null
     }
