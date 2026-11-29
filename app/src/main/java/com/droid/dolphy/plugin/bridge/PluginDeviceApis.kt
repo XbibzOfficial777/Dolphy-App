@@ -1652,7 +1652,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
         val svcUuids = JSONArray()
         record?.serviceUuids?.forEach { svcUuids.put(it.uuid.toString()) }
         return JSONObject()
-            .put("name", d?.name ?: record?.deviceName ?: "")
+            .put("name", d.name ?: record?.deviceName ?: "")
             .put("address", address)
             .put("rssi", result.rssi)
             .put("connectable", if (Build.VERSION.SDK_INT >= 26) result.isConnectable else true)

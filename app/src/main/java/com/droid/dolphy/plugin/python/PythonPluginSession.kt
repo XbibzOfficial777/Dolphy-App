@@ -121,16 +121,17 @@ class PythonPluginSession(
         val action = Runnable {
             synchronized(this) {
                 try {
-                    val valueJson = when (value) {
+                    val valueJson: Any? = when (value) {
                         null -> null
                         is String -> JSONObject.quote(value)
                         is Number, is Boolean -> value.toString()
-                        else -> JSONObject.wrap(value).toString()
+                        // wrap() is nullable for values JSON cannot represent; those reach the
+                        // plug-in as a JSON null instead of throwing.
+                        else -> (JSONObject.wrap(value) ?: JSONObject.NULL).toString()
                     }
-                    // callAttr is a Java varargs method: the smart-cast value cannot be passed
-                    // directly, so the branch result is widened to Any? explicitly.
-                    val valueArg: Any? = valueJson
-                    pythonSession?.callAttr("invoke", id, valueArg)
+                    // The branch is declared Any? because JSONObject.wrap is nullable, and the
+                    // plug-in callback accepts a null payload.
+                    pythonSession?.callAttr("invoke", id, valueJson)
                     stateVersion += 1
                     requestUiRefresh?.invoke()
                 } catch (t: Throwable) {

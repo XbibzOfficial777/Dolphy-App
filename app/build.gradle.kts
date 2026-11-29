@@ -103,14 +103,17 @@ android {
 
     packaging {
         resources {
+            // Ktor's Netty transport pulls in a Reactor BlockHound service registration, but
+            // neither Reactor nor BlockHound is on the runtime classpath (nothing in this app
+            // references them, and they are JVM-only). R8 flags the dangling service descriptor,
+            // so the descriptor is excluded explicitly. Wildcard form because packaging filters
+            // are matched against the archive entry path during merge, not after.
+            excludes += "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
+            excludes += "**/reactor/blockhound/**"
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/INDEX.LIST"
             excludes += "/META-INF/io.netty.versions.properties"
             excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
-            // Netty transitively ships a Reactor BlockHound service registration whose class is
-            // not on the runtime classpath; drop the descriptor instead of letting R8 warn about it.
-            excludes += "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
-            excludes += "/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
         }
 
         jniLibs {

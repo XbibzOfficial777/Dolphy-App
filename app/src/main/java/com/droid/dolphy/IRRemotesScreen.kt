@@ -54,6 +54,8 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.List as ListIcon
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -3138,7 +3140,7 @@ private fun DpadSection(groups: IrRemoteGroups, onPress: (IrButton) -> Unit) {
         }
         groups.dpadLeft?.let {
             RemoteDpadButton(
-                icon = Icons.Default.KeyboardArrowLeft,
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 button = it,
                 onPress = onPress,
                 modifier = Modifier
@@ -3148,7 +3150,7 @@ private fun DpadSection(groups: IrRemoteGroups, onPress: (IrButton) -> Unit) {
         }
         groups.dpadRight?.let {
             RemoteDpadButton(
-                icon = Icons.Default.KeyboardArrowRight,
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 button = it,
                 onPress = onPress,
                 modifier = Modifier
