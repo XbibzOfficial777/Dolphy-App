@@ -458,7 +458,7 @@ fun NetworkDiagnosticHubScreen(navController: NavController) {
         return try {
             val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             val dhcpInfo = WifiCompat.dhcpInfo(wifiManager)
-            dhcpIntToIpv4(dhcpInfo.gateway)
+            dhcpIntToIpv4(WifiCompat.dhcpGateway(dhcpInfo))
         } catch (e: Exception) {
             null
         }

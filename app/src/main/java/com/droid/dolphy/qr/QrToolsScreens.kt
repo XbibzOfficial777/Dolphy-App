@@ -467,6 +467,8 @@ fun QrAudioSpooferScreen(
         uri?.let { viewModel.addCustomAudio(it) }
     }
 
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val accentColor = MaterialTheme.colorScheme.primary
     val scrollState = rememberScrollState()
 

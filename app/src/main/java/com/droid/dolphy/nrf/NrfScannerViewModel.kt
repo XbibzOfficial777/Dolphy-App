@@ -296,7 +296,7 @@ class NrfScannerViewModel : ViewModel() {
             rssi = rssi,
             txPower = scanRecord?.txPowerLevel,
             manufacturerId = manufacturerId,
-            manufacturerData = if (manufacturerId != null) manufacturerData?.get(manufacturerId)?.clone() else null,
+            manufacturerData = if (manufacturerId != null) manufacturerData.get(manufacturerId)?.clone() else null,
             serviceUuids = serviceUuids,
             deviceClass = device.bluetoothClass?.deviceClass,
             isVulnerable = isVulnerable,

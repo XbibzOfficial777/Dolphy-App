@@ -332,7 +332,7 @@ class DolphyChatManager(private val context: Context) {
             .build()
 
         try {
-            bluetoothLeScanner?.startScan(scanCallback)
+            bluetoothLeScanner.startScan(scanCallback)
             isScanning.value = true
         } catch (e: Exception) {
             e.printStackTrace()
@@ -427,8 +427,11 @@ class DolphyChatManager(private val context: Context) {
 
                                 if (messageData.size <= 20) {
 
-                                    characteristic.value = messageData
-                                    gatt.writeCharacteristic(characteristic)
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        gatt.writeCharacteristic(characteristic, messageData, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                                    } else {
+                                        writeLegacy(gatt, characteristic, messageData)
+                                    }
                                 } else {
 
                                     sendChunkedMessage(gatt, characteristic, messageData)
@@ -457,9 +460,12 @@ class DolphyChatManager(private val context: Context) {
         }
 
 
-        chunks.forEachIndexed { index, chunk ->
-            characteristic.value = chunk
-            gatt.writeCharacteristic(characteristic)
+        chunks.forEach { chunk ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                gatt.writeCharacteristic(characteristic, chunk, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+            } else {
+                writeLegacy(gatt, characteristic, chunk)
+            }
         }
     }
 
@@ -979,3 +985,9 @@ fun ChatBubble(
     }
 }
 
+/** Pre-API-33 write path; the characteristic carried the payload before the value overload landed. */
+@Suppress("DEPRECATION")
+private fun writeLegacy(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, payload: ByteArray) {
+    characteristic.value = payload
+    gatt.writeCharacteristic(characteristic)
+}

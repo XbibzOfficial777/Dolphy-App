@@ -38,10 +38,7 @@ object WifiCompat {
     fun networkId(info: WifiInfo?): Int = info?.networkId ?: -1
 
     @Suppress("DEPRECATION")
-    fun status(info: WifiInfo?): Int = info?.status ?: WifiInfo.INVALID_NETWORK_ID
-
-    @Suppress("DEPRECATION")
-    fun priority(info: WifiInfo?): Int = info?.priority ?: 0
+    fun status(info: WifiInfo?): Int = info?.status ?: Int.MAX_VALUE
 
     @Suppress("DEPRECATION")
     fun macAddress(info: WifiInfo?): String? = info?.macAddress

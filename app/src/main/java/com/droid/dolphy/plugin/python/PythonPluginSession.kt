@@ -127,7 +127,10 @@ class PythonPluginSession(
                         is Number, is Boolean -> value.toString()
                         else -> JSONObject.wrap(value).toString()
                     }
-                    pythonSession?.callAttr("invoke", id, valueJson)
+                    // callAttr is a Java varargs method: the smart-cast value cannot be passed
+                    // directly, so the branch result is widened to Any? explicitly.
+                    val valueArg: Any? = valueJson
+                    pythonSession?.callAttr("invoke", id, valueArg)
                     stateVersion += 1
                     requestUiRefresh?.invoke()
                 } catch (t: Throwable) {
