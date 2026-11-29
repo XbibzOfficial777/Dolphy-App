@@ -112,6 +112,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -2603,7 +2604,9 @@ private fun BrutePasswordDialog(
                         if (reducedMotion) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
-                            val moveSpec = spring(
+                            // AnimatedContent slides its children as whole offsets, so the spec has to be
+                            // typed for Int; leaving it inferred fails with "cannot infer type T".
+                            val moveSpec = spring<IntOffset>(
                                 dampingRatio = LiquidMotion.SpringDamping,
                                 stiffness = LiquidMotion.SpringStiffness,
                             )
