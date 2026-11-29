@@ -131,8 +131,8 @@ val stripBlockHoundFromJar: (File) -> Unit = { jar: File ->
     if (jar.isFile) {
         val tmp = File(jar.parentFile, jar.name + ".stripped")
         var removed = false
-        ZipInputStream(jar.inputStream().buffered()).use { input ->
-            ZipOutputStream(tmp.outputStream().buffered()).use { output ->
+        java.util.zip.ZipInputStream(jar.inputStream().buffered()).use { input: java.util.zip.ZipInputStream ->
+            java.util.zip.ZipOutputStream(tmp.outputStream().buffered()).use { output: java.util.zip.ZipOutputStream ->
                 while (true) {
                     val entry = input.nextEntry
                     if (entry == null) {
@@ -140,7 +140,7 @@ val stripBlockHoundFromJar: (File) -> Unit = { jar: File ->
                     } else if (entry.name == blockHoundDescriptor) {
                         removed = true
                     } else {
-                        output.putNextEntry(ZipEntry(entry.name))
+                        output.putNextEntry(java.util.zip.ZipEntry(entry.name))
                         input.copyTo(output)
                         output.closeEntry()
                     }
