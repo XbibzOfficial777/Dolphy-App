@@ -76,7 +76,36 @@ class LiquidLensTest {
     }
 
     @Test
-    fun dispersionStaysOptedOutByDefault() {
-        assertFalse(LiquidLens.DispersionEnabled)
+    fun theSelectedPillDispersesLikeTheReference() {
+        // The reference enables chromatic aberration on the *moving pill* only, where the 7-tap
+        // dispersion is affordable and where it sells the refraction. It used to be off in Dolphy,
+        // which is part of why the bar read as flat.
+        assertTrue(LiquidLens.DispersionEnabled)
+    }
+
+    @Test
+    fun barOpticsMatchTheReferenceCatalogValues() {
+        // Kyant0/AndroidLiquidGlass `LiquidBottomTabs.kt`: blur(8.dp), lens(24.dp, 24.dp),
+        // pill lens(10.dp, 14.dp), pressedScale 78f/56f, padding(4.dp), height(64.dp).
+        assertEquals(8f, LiquidLens.BarBlurDp, 0.001f)
+        assertEquals(24f, LiquidLens.BarRefractionHeightDp, 0.001f)
+        assertEquals(24f, LiquidLens.BarRefractionAmountDp, 0.001f)
+        assertEquals(10f, LiquidLens.PillRefractionHeightDp, 0.001f)
+        assertEquals(14f, LiquidLens.PillRefractionAmountDp, 0.001f)
+        assertEquals(78f / 56f, LiquidLens.PressedScale, 0.0001f)
+        assertEquals(4f, LiquidLens.BarHorizontalPadding.value, 0.001f)
+        assertEquals(4f, LiquidLens.BarVerticalInset.value, 0.001f)
+        assertEquals(64f, LiquidSizing.NavigationHeight.value, 0.001f)
+    }
+
+    @Test
+    fun barTintStaysTranslucentEnoughForTheLensToRead() {
+        val dark = LiquidLens.containerColor(isDarkTheme = true)
+        val light = LiquidLens.containerColor(isDarkTheme = false)
+        assertEquals(0.40f, dark.alpha, 0.001f)
+        assertEquals(0.40f, light.alpha, 0.001f)
+        // "Refraction is only visible if content bleeds through": a tint past half opacity masks it.
+        assertTrue(dark.alpha < 0.5f)
+        assertTrue(LiquidLens.PillRestAlpha < 0.3f)
     }
 }

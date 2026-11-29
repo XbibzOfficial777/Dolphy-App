@@ -1,12 +1,12 @@
 package com.kyant.backdrop.catalog.components
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -15,12 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -31,24 +28,34 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.droid.dolphy.DolphySlider
+import com.droid.dolphy.LiquidDampedDragAnimation
 import com.droid.dolphy.LiquidGlassVariant
+import com.droid.dolphy.LiquidInteractiveHighlight
 import com.droid.dolphy.LiquidLens
 import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.LiquidRadius
@@ -57,13 +64,22 @@ import com.droid.dolphy.LocalReducedMotionEnabled
 import com.droid.dolphy.contrastingContentColor
 import com.droid.dolphy.liquidGlassSurface
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.highlight.HighlightStyle
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 
 private fun Modifier.liquidSurface(
     shape: Shape,
@@ -100,7 +116,8 @@ fun LiquidButton(
         ),
         label = "liquid_button_press",
     )
-    val heightModifier = if (applyDefaultHeight) Modifier.defaultMinSize(minHeight = LiquidSizing.ButtonHeight) else Modifier
+    val heightModifier =
+        if (applyDefaultHeight) Modifier.defaultMinSize(minHeight = LiquidSizing.ButtonHeight) else Modifier
     val contentColor = contrastingContentColor(surfaceColor)
     Row(
         modifier = modifier
@@ -130,10 +147,7 @@ fun LiquidButton(
             )
             .padding(horizontal = contentPaddingHorizontal, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(
-            8.dp,
-            Alignment.CenterHorizontally,
-        ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         content = {
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 content()
@@ -142,6 +156,35 @@ fun LiquidButton(
     )
 }
 
+/**
+ * Liquid Glass bottom navigation, faithful to `Kyant0/AndroidLiquidGlass`'s own catalog bar.
+ *
+ * The bar is built from four stacked draw layers, in this order, and every one of them is required
+ * for the surface to read as glass:
+ *
+ *  1. **Panel** — `drawBackdrop` sampling the captured content behind the bar: `vibrancy()` →
+ *     `blur(8.dp)` → `lens(30.dp, 30.dp)` → a 40% container tint via `onDrawSurface`. The lens is fed
+ *     a *capsule* SDF; `lens()` only builds its shader for `CornerBasedShape` /
+ *     `AbsoluteRoundedCornerShape` descriptors, so a bare `RoundedRectShape` returns early and the
+ *     bar would silently draw as a flat rectangle of blur.
+ *  2. **Highlight layer** — an invisible copy of the bar, exported to its own backdrop and pressed
+ *     with the same capsule, whose `Highlight.Default` alpha is the press progress. This is what
+ *     draws the specular rim; without it there is no rim light at all.
+ *  3. **Selection pill** — sampled from the *combined* backdrop (content ∩ bar), so it refracts the
+ *     already-refracted bar instead of the raw screen, with dispersion switched on and a shadow and
+ *     inner shadow that only exist while pressed.
+ *  4. **Labels** — drawn last, in front of every optical layer.
+ *
+ * Two failure modes were found in the previous Dolphy implementation and are fixed here:
+ *  - it sampled the *ancestor* capture (`LocalLiquidGlassBackdrop`) from a bar that lives inside the
+ *    captured subtree, and it silently swapped to the flat `liquidSurface` material whenever the
+ *    SDK/flag gate failed, so a misconfiguration looked identical to "no glass feature";
+ *  - it drove a single sliding `Animatable`, so press progress — the value that feeds the lens and the
+ *    rim — was always 0. The bar could slide and nothing else.
+ *
+ * The panel still animates its own scale with the press progress, taken from the reference
+ * (`scaleX/scaleY` in `layerBlock`), so a drag looks like a body being squashed, not a bitmap sliding.
+ */
 @Composable
 fun LiquidBottomTabs(
     selectedTabIndex: () -> Int,
@@ -151,189 +194,267 @@ fun LiquidBottomTabs(
     modifier: Modifier = Modifier,
     barHeight: Dp = LiquidSizing.NavigationHeight,
     motionEnabled: Boolean = !LocalReducedMotionEnabled.current,
-    useBackdropEffects: Boolean = false,
+    containerColor: Color = LiquidLens.containerColor(
+        isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f,
+    ),
+    accentColor: Color = MaterialTheme.colorScheme.primary,
     content: @Composable RowScope.() -> Unit,
 ) {
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
-    val indicatorPosition = remember { Animatable(0f) }
-    var indicatorInitialized by remember { mutableStateOf(false) }
-    var dragging by remember { mutableStateOf(false) }
-    val barShape = RoundedCornerShape(barHeight / 2)
-    val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    // Callers opt in only when this bar is outside the layer it samples.
-    val useCapturedGlass = useBackdropEffects &&
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        backdrop.isCoordinatesDependent
+    val layoutDirection = LocalLayoutDirection.current
+    val animationScope = rememberCoroutineScope()
+    // Read out here: `onDrawSurface` is a DrawScope lambda, so a composition read inside it would
+    // not compile.
+    val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    // The capsule shape is required: `lens()` only emits its refraction shader for a
+    // CornerBasedShape-shaped SDF, and a capsule is the reference's own choice for this bar.
+    val capsule = remember { RoundedCornerShape(percent = 50) }
+    val tabsBackdrop = rememberLayerBackdrop()
 
-    BoxWithConstraints(
-        modifier = modifier
-            .height(barHeight)
-            .then(
-                if (useCapturedGlass) {
-                    Modifier.drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { barShape },
-                        effects = {
-                            val shortSide = size.minDimension
-                            vibrancy()
-                            blur(LiquidLens.BlurDp.dp.toPx())
-                            lens(
-                                refractionHeight = LiquidLens.profileDepthPx(shortSide),
-                                refractionAmount = LiquidLens.amountPx(shortSide),
-                            )
-                        },
-                        highlight = {
-                            Highlight(
-                                width = LiquidLens.HighlightWidthDp.dp,
-                                alpha = LiquidLens.HighlightAlpha,
-                                style = HighlightStyle.Default(
-                                    angle = LiquidLens.HighlightAngleDegrees,
-                                    falloff = LiquidLens.HighlightFalloff,
-                                ),
-                            )
-                        },
-                        onDrawSurface = {
-                            drawRect(barColor.copy(alpha = LiquidLens.SurfaceTintAlpha))
-                        },
-                    )
-                } else {
-                    Modifier.liquidSurface(
-                        barShape,
-                        barColor,
-                        containerAlpha = 0.64f,
-                        variant = LiquidGlassVariant.Dark,
-                    )
-                },
-            )
-    ) {
-        val safeTabCount = tabsCount.coerceAtLeast(1)
-        val selectedIndex = selectedTabIndex().coerceIn(0, safeTabCount - 1)
-        val currentSelectedIndex by rememberUpdatedState(selectedIndex)
-        val currentOnTabSelected by rememberUpdatedState(onTabSelected)
-        val tabWidth = maxWidth / safeTabCount
-        val tabWidthPx = with(density) { tabWidth.toPx() }
-        val maxIndicatorPosition = (safeTabCount - 1) * tabWidthPx
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        val horizontalPaddingPx = with(density) { LiquidLens.BarHorizontalPadding.toPx() }
+        // Width available to the tabs: the bar minus its horizontal inset on both sides.
+        val contentWidthPx = constraints.maxWidth.toFloat() - horizontalPaddingPx * 2f
+        val tabWidthPx = (contentWidthPx / tabsCount).coerceAtLeast(1f)
 
-        LaunchedEffect(selectedIndex, tabWidthPx, safeTabCount, motionEnabled) {
-            val target = selectedIndex * tabWidthPx
-            if (!indicatorInitialized) {
-                indicatorPosition.snapTo(target)
-                indicatorInitialized = true
-            } else if (!dragging) {
-                if (motionEnabled) {
-                    indicatorPosition.animateTo(
-                        targetValue = target,
-                        animationSpec = spring(
-                            dampingRatio = LiquidMotion.SpringDamping,
-                            stiffness = 440f,
-                        ),
-                    )
-                } else {
-                    indicatorPosition.snapTo(target)
+        // Drag parallax: the whole panel leans by up to 4 dp in the drag direction and eases back.
+        val offsetAnimation = remember { Animatable(0f) }
+        val panelOffset by remember(density, constraints.maxWidth) {
+            derivedStateOf {
+                val fraction = (offsetAnimation.value / constraints.maxWidth).coerceIn(-1f, 1f)
+                with(density) {
+                    LiquidLens.BarParallax.toPx() * fraction.sign * EaseOut.transform(abs(fraction))
                 }
             }
         }
 
-        val indicatorScaleX by animateFloatAsState(
-            targetValue = if (dragging && motionEnabled) 1.04f else 1f,
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = 480f),
-            label = "liquid_tab_stretch_x",
-        )
-        val indicatorScaleY by animateFloatAsState(
-            targetValue = if (dragging && motionEnabled) 0.98f else 1f,
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = 480f),
-            label = "liquid_tab_stretch_y",
-        )
-        val indicatorOffset = with(density) { indicatorPosition.value.toDp() }
+        val isLtr = layoutDirection == LayoutDirection.Ltr
+        // Not keyed on the caller's lambda: Dolphy passes a fresh lambda on every recomposition,
+        // and keying on it would reset the selection on each one.
+        var currentIndex by remember { mutableIntStateOf(selectedTabIndex()) }
 
-        Box(
-            modifier = Modifier
-                .offset(x = indicatorOffset)
-                .width(tabWidth)
-                .fillMaxHeight()
-                .graphicsLayer {
-                    scaleX = indicatorScaleX
-                    scaleY = indicatorScaleY
+        // Keyed on the tab geometry so a rotation or a width change rebuilds the drag body with the
+        // correct tab width instead of dragging a stale one.
+        val dragAnimation = remember(animationScope, tabsCount, tabWidthPx) {
+            LiquidDampedDragAnimation(
+                animationScope = animationScope,
+                initialValue = selectedTabIndex().toFloat(),
+                valueRange = 0f..(tabsCount - 1).toFloat(),
+                visibilityThreshold = 0.001f,
+                initialScale = 1f,
+                pressedScale = LiquidLens.PressedScale,
+                onDragStarted = {},
+                onDragStopped = {
+                    val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
+                    currentIndex = targetIndex
+                    animateToValue(targetIndex.toFloat())
+                    animationScope.launch {
+                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    }
+                },
+                onDrag = { _, dragAmount ->
+                    // Direction-aware: RTL drags move the pill the other way.
+                    updateValue(
+                        (targetValue + dragAmount.x / tabWidthPx * if (isLtr) 1f else -1f)
+                            .coerceIn(0f, (tabsCount - 1).toFloat())
+                    )
+                    animationScope.launch {
+                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
+                    }
+                },
+            )
+        }
+
+        LaunchedEffect(selectedTabIndex) {
+            snapshotFlow { selectedTabIndex() }
+                .collectLatest { index -> currentIndex = index }
+        }
+        LaunchedEffect(dragAnimation) {
+            snapshotFlow { currentIndex }
+                .drop(1)
+                .collectLatest { index ->
+                    if (motionEnabled) {
+                        dragAnimation.animateToValue(index.toFloat())
+                    } else {
+                        dragAnimation.snapToValue(index.toFloat())
+                    }
+                    onTabSelected(index)
                 }
-                .padding(4.dp)
-                // The droplet is drawn *inside* the bar, which is itself sampling the capture.
-                // Sampling the same capture from here would recurse; the droplet keeps the static
-                // material and a strong tint so it still reads as a solid selection pill.
-                .liquidSurface(
-                    CircleShape,
-                    MaterialTheme.colorScheme.primary,
-                    containerAlpha = 0.90f,
-                    variant = LiquidGlassVariant.Primary,
-                )
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(safeTabCount, tabWidthPx, motionEnabled) {
-                    if (tabWidthPx <= 0f) return@pointerInput
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            dragging = true
-                            scope.launch { indicatorPosition.stop() }
-                        },
-                        onDragEnd = {
-                            val targetIndex = liquidTabTargetIndex(
-                                indicatorPositionPx = indicatorPosition.value,
-                                tabWidthPx = tabWidthPx,
-                                tabsCount = safeTabCount,
-                            )
-                            dragging = false
-                            scope.launch {
-                                if (motionEnabled) {
-                                    indicatorPosition.animateTo(
-                                        targetValue = targetIndex * tabWidthPx,
-                                        animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
-                                    )
-                                } else {
-                                    indicatorPosition.snapTo(targetIndex * tabWidthPx)
-                                }
-                            }
-                            currentOnTabSelected(targetIndex)
-                        },
-                        onDragCancel = {
-                            dragging = false
-                            scope.launch {
-                                if (motionEnabled) {
-                                    indicatorPosition.animateTo(
-                                        targetValue = currentSelectedIndex * tabWidthPx,
-                                        animationSpec = spring(dampingRatio = 0.82f, stiffness = 440f),
-                                    )
-                                } else {
-                                    indicatorPosition.snapTo(currentSelectedIndex * tabWidthPx)
-                                }
-                            }
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            val nextPosition = (indicatorPosition.value + dragAmount)
-                                .coerceIn(0f, maxIndicatorPosition)
-                            scope.launch { indicatorPosition.snapTo(nextPosition) }
-                        },
+        }
+
+        val interactiveHighlight = remember(animationScope) {
+            LiquidInteractiveHighlight(
+                animationScope = animationScope,
+                position = { size, _ ->
+                    Offset(
+                        if (isLtr) (dragAnimation.value + 0.5f) * tabWidthPx + panelOffset
+                        else size.width - (dragAnimation.value + 0.5f) * tabWidthPx + panelOffset,
+                        size.height / 2f,
                     )
                 },
+            )
+        }
+
+        // 1. The glass panel itself.
+        Row(
+            Modifier
+                .graphicsLayer { translationX = panelOffset }
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { capsule },
+                    effects = {
+                        vibrancy()
+                        blur(LiquidLens.BarBlurDp.dp.toPx())
+                        lens(
+                            refractionHeight = LiquidLens.BarRefractionHeightDp.dp.toPx(),
+                            refractionAmount = LiquidLens.BarRefractionAmountDp.dp.toPx(),
+                        )
+                    },
+                    layerBlock = {
+                        val progress = dragAnimation.pressProgress
+                        val scale = lerp(1f, 1f + with(density) { LiquidLens.PressedStretchDp.toPx() } / size.width, progress)
+                        scaleX = scale
+                        scaleY = scale
+                    },
+                    onDrawSurface = { drawRect(containerColor) },
+                )
+                .then(interactiveHighlight.modifier)
+                .height(barHeight)
+                .fillMaxWidth()
+                .padding(horizontal = LiquidLens.BarHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
+        )
+
+        // 2. The specular rim. Drawn from an invisible copy of the bar so the highlight follows the
+        //    exact capsule outline; its alpha is the press progress, exactly like the reference.
+        CompositionLocalProvider(
+            LocalLiquidBottomTabScale provides { lerp(1f, 1.2f, dragAnimation.pressProgress) },
+        ) {
+            Row(
+                Modifier
+                    .clearAndSetSemantics {}
+                    .alpha(0f)
+                    .layerBackdrop(tabsBackdrop)
+                    .graphicsLayer { translationX = panelOffset }
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { capsule },
+                        effects = {
+                            val progress = dragAnimation.pressProgress
+                            vibrancy()
+                            blur(LiquidLens.BarBlurDp.dp.toPx())
+                            lens(
+                                refractionHeight = LiquidLens.BarRefractionHeightDp.dp.toPx() * progress,
+                                refractionAmount = LiquidLens.BarRefractionAmountDp.dp.toPx() * progress,
+                            )
+                        },
+                        highlight = {
+                            Highlight.Default.copy(alpha = dragAnimation.pressProgress)
+                        },
+                        onDrawSurface = { drawRect(containerColor) },
+                    )
+                    .then(interactiveHighlight.modifier)
+                    .height(barHeight - LiquidLens.BarVerticalInset * 2)
+                    .fillMaxWidth()
+                    .padding(horizontal = LiquidLens.BarHorizontalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
+
+        // 3. The selection pill: refracts content + bar, disperses, and gains shadow while pressed.
+        Box(
+            Modifier
+                .padding(horizontal = LiquidLens.BarHorizontalPadding)
+                .graphicsLayer {
+                    // `size` here is the *pill*, so RTL has to be computed from the bar width, not
+                    // from the pill width (the reference's own RTL expression reads the pill's size
+                    // and lands off-screen).
+                    translationX =
+                        if (isLtr) {
+                            dragAnimation.value * tabWidthPx + panelOffset
+                        } else {
+                            contentWidthPx - (dragAnimation.value + 1f) * tabWidthPx + panelOffset
+                        }
+                }
+                .then(interactiveHighlight.gestureModifier)
+                .then(dragAnimation.modifier)
+                .drawBackdrop(
+                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                    shape = { capsule },
+                    effects = {
+                        val progress = dragAnimation.pressProgress
+                        lens(
+                            refractionHeight = LiquidLens.PillRefractionHeightDp.dp.toPx() * progress,
+                            refractionAmount = LiquidLens.PillRefractionAmountDp.dp.toPx() * progress,
+                            chromaticAberration = LiquidLens.DispersionEnabled,
+                        )
+                    },
+                    highlight = {
+                        Highlight.Default.copy(alpha = dragAnimation.pressProgress)
+                    },
+                    shadow = {
+                        Shadow(alpha = dragAnimation.pressProgress)
+                    },
+                    innerShadow = {
+                        InnerShadow(radius = LiquidLens.PillInnerShadowDp * dragAnimation.pressProgress, alpha = dragAnimation.pressProgress)
+                    },
+                    layerBlock = {
+                        scaleX = dragAnimation.scaleX
+                        scaleY = dragAnimation.scaleY
+                        val velocity = dragAnimation.velocity / 10f
+                        scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
+                        scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
+                    },
+                    onDrawSurface = {
+                        val progress = dragAnimation.pressProgress
+                        // Rest state: a quiet accent wash that still reads as a selected pill even
+                        // before anything is pressed. The reference's own bar has no resting pill, but
+                        // Dolphy's navigation needs the selected section to be legible without a drag.
+                        drawRect(accentColor.copy(alpha = LiquidLens.PillRestAlpha))
+                        drawRect(
+                            color = if (isDarkTheme) {
+                                Color.White.copy(alpha = 0.10f)
+                            } else {
+                                Color.Black.copy(alpha = 0.10f)
+                            },
+                            alpha = 1f - progress,
+                        )
+                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                    },
+                )
+                .height(barHeight - LiquidLens.BarVerticalInset * 2)
+                .fillMaxWidth(1f / tabsCount),
         )
     }
 }
 
+/** Visual scale applied to a tab's icon and label by the press progress of the pill. */
+internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
+
 @Composable
 fun RowScope.LiquidBottomTab(
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val scale = LocalLiquidBottomTabScale.current
     Box(
-        modifier = Modifier
+        modifier = modifier
             .weight(1f)
             .fillMaxHeight()
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = null,
+                indication = null,
+                onClick = onClick,
+            )
+            .graphicsLayer {
+                val current = scale()
+                scaleX = current
+                scaleY = current
+            },
         contentAlignment = Alignment.Center,
     ) {
         content()

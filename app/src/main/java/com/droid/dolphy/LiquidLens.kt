@@ -1,5 +1,6 @@
 package com.droid.dolphy
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
@@ -81,7 +82,71 @@ object LiquidLens {
     const val SurfaceTintAlpha = 0.46f
 
     /** Dispersion (chromatic aberration) is opt-in: it costs 7 texture fetches per pixel. */
-    const val DispersionEnabled = false
+    const val DispersionEnabled = true
+
+    // ---------------------------------------------------------------------------------------------
+    // Bottom navigation bar. These are the *reference's own numbers* for the capsule bar in
+    // Kyant0/AndroidLiquidGlass (`LiquidBottomTabs.kt`): `blur(8.dp)`, `lens(24.dp, 24.dp)` for the
+    // press lens, `lens(10.dp, 14.dp)` for the moving pill, `padding(4.dp)`, `height(64.dp)`.
+    // They are kept in dp/pt rather than px because the shader consumes pixels: passing dp straight
+    // into `lens()` on a 3x screen makes the bevel band invisible (3 px) — which is one of the
+    // reasons the previous Dolphy bar showed no refraction at all.
+    // ---------------------------------------------------------------------------------------------
+
+    /** Backdrop blur inside the bar. Reference value: `blur(8.dp)`. */
+    const val BarBlurDp = 8f
+
+    /** Lens profile depth of the bar. Reference value: `lens(24.dp, 24.dp)`'s first argument. */
+    const val BarRefractionHeightDp = 24f
+
+    /** Peak refraction displacement of the bar. Reference value: second argument above. */
+    const val BarRefractionAmountDp = 24f
+
+    /** Inset of the bar's optical surface inside its box. Reference: `padding(4.dp)`. */
+    val BarHorizontalPadding = 4.dp
+
+    /** Vertical inset shared by the pill and the rim layer so they sit inside the panel. */
+    val BarVerticalInset = 4.dp
+
+    /** Whole-panel lean while dragging. Reference: `4.dp * fraction.sign * EaseOut(fraction)`. */
+    val BarParallax = 4.dp
+
+    /** Panel squash under the finger. Reference: `1 + 16.dp / size.width` at full press. */
+    val PressedStretchDp = 16.dp
+
+    /** Pressed scale of the moving pill. Reference: `78f / 56f`. */
+    const val PressedScale = 78f / 56f
+
+    /** Pill refraction while pressed. Reference: `lens(10.dp * progress, 14.dp * progress)`. */
+    const val PillRefractionHeightDp = 10f
+    const val PillRefractionAmountDp = 14f
+
+    /** Inner shadow radius of the pressed pill. Reference: `InnerShadow(radius = 8.dp * progress)`. */
+    val PillInnerShadowDp = 8.dp
+
+    /**
+     * Resting accent wash of the selection pill.
+     *
+     * The reference bar's pill is fully transparent until you touch it, because in its demo the pill
+     * *is* the selection indicator and the tabs underneath are unlabelled. Dolphy's navigation has to
+     * show which section is active without a drag, so a faint accent wash is painted under the optics
+     * at rest and fades out as the press progress rises.
+     */
+    const val PillRestAlpha = 0.16f
+
+    /**
+     * Container tint of the bar, painted after the optics with `onDrawSurface`.
+     *
+     * Reference values: `Color(0xFF121212).copy(0.4f)` in dark and `Color(0xFFFAFAFA).copy(0.4f)` in
+     * light. Kept at 0.40 rather than the old 0.64: above ~0.5 the tint hides the refraction it is
+     * supposed to sit on top of.
+     */
+    fun containerColor(isDarkTheme: Boolean): Color =
+        if (isDarkTheme) {
+            Color(0xFF121212).copy(alpha = 0.40f)
+        } else {
+            Color(0xFFFAFAFA).copy(alpha = 0.40f)
+        }
 
     /**
      * Profile depth for a shape, in px. Called from `BackdropEffectScope` where `size` is available.

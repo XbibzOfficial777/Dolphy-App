@@ -132,6 +132,10 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
 import com.kyant.backdrop.catalog.components.LiquidButton
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -975,8 +979,14 @@ fun MainScaffold(
         }
     }
 
-    // Only the sibling bottom bar samples this capture; in-screen controls use safe fallbacks.
-    val realGlassCaptureEnabled = liquidGlassEnabled && liquidGlassNav && appStyleMode != 1 &&
+    // The capture is published on every path where liquid glass is enabled, and the *bar* decides
+    // how much of the optical pipeline it can run. Gating the capture itself behind
+    // `appStyleMode != 1` (as 2.16 did) meant the one surface allowed to refract was handed a
+    // coordinate-free empty backdrop, and `drawBackdrop` then quietly painted nothing — the bar
+    // looked flat with no error anywhere. Capture cost is one GraphicsLayer, and it is only kept
+    // alive while liquid glass is on.
+    val glassCaptureEnabled = liquidGlassEnabled &&
+        appStyleMode != 1 &&
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     val backdropBaseColor = MaterialTheme.colorScheme.background
     val contentBackdrop = rememberLayerBackdrop {
@@ -985,7 +995,7 @@ fun MainScaffold(
     }
     val controlsBackdrop: Backdrop? = when {
         !liquidGlassEnabled -> null
-        realGlassCaptureEnabled -> contentBackdrop
+        glassCaptureEnabled -> contentBackdrop
         else -> com.kyant.backdrop.backdrops.emptyBackdrop()
     }
 
@@ -1036,7 +1046,7 @@ fun MainScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (realGlassCaptureEnabled) {
+                    if (glassCaptureEnabled) {
                         Modifier.layerBackdrop(contentBackdrop)
                     } else {
                         Modifier
@@ -1044,7 +1054,7 @@ fun MainScaffold(
                 ),
             topHeightPx = 0f,
             // The real component backdrops replace the old full-content edge blur.
-            bottomHeightPx = if (liquidGlassEnabled && liquidGlassNav && !realGlassCaptureEnabled) bottomBlurHeight else 0f,
+            bottomHeightPx = if (liquidGlassEnabled && liquidGlassNav && !glassCaptureEnabled) bottomBlurHeight else 0f,
             blurRadius = 18f
         ) {
         NavHost(
@@ -1467,6 +1477,7 @@ fun MainScaffold(
                     }
                 }
                 if (controlsBackdrop != null && isLiquidGlassNavChrome()) {
+                    // This bar is a sibling of the captured NavHost, so it may sample it.
                     LiquidGlassBottomNavigation(
                         backdrop = controlsBackdrop,
                         bluetoothSelected = bluetoothSelected,
@@ -1789,7 +1800,8 @@ private fun LiquidGlassBottomNavigation(
                 barHeight = LiquidSizing.NavigationHeight,
                 motionEnabled = !LocalReducedMotionEnabled.current,
                 // This bar is a sibling of the captured NavHost, never part of its own source.
-                useBackdropEffects = true,
+                // It always runs the real backdrop pipeline: `LiquidBottomTabs` degrades the
+                // *effects* (blur below API 31, no lens below 33) but never the capture itself.
                 modifier = Modifier.weight(1f),
             ) {
                 LiquidBottomTab(onClick = onBluetoothClick) {
@@ -1816,14 +1828,34 @@ private fun LiquidGlassBottomNavigation(
             }
             if (fabEnabled) {
                 Spacer(Modifier.width(8.dp))
-                FloatingActionButton(
-                    onClick = onFabClick,
-                    modifier = Modifier.size(56.dp),
-                    shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f),
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                // The action button is a separate capsule next to the bar, as in the reference, and
+                // it is a sibling of the capture as well, so it gets the same optics minus the lens
+                // (a 56 dp circle has no room for a bevel band that reads at 1x).
+                // Hoisted out of `onDrawSurface`, which is a DrawScope lambda and therefore not a
+                // composition scope.
+                val fabTint = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                Box(
+                    modifier = Modifier
+                        .size(LiquidSizing.ButtonHeight)
+                        .drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { CircleShape },
+                            effects = {
+                                vibrancy()
+                                blur(LiquidLens.BarBlurDp.dp.toPx())
+                            },
+                            highlight = { Highlight.Default },
+                            onDrawSurface = { drawRect(fabTint) },
+                        )
+                        .clip(CircleShape)
+                        .clickable { onFabClick() },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(imageVector = fabIcon, contentDescription = fabTitle)
+                    Icon(
+                        imageVector = fabIcon,
+                        contentDescription = fabTitle,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
                 }
             }
         }

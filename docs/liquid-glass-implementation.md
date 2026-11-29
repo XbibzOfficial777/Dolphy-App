@@ -1,118 +1,112 @@
-# Liquid Glass in Dolphy — implementation notes
+# Liquid Glass — bottom navigation implementation
 
-> Status: describes the behaviour shipped in **2.16.1** (versionCode 37).
+Status: **2.17** (`versionCode 38`). This revision is the one that actually turns the optics on in the
+bottom bar. Everything below documents what the code does now, which reference values it came from, and
+which parts are still unverified.
 
-This document records what Dolphy actually implements, which reference each decision came from, and
-what is deliberately *not* claimed. It exists so the design can be reviewed without re-reading the
-upstream repositories.
+## What was wrong in 2.16.1
 
-## References read in full
+The shipped bar was a flat dark capsule: a solid tint plus a hairline border, no blur, no refraction, no
+rim light. Three independent defects produced that, and each one alone was enough to hide the glass.
 
-1. **`QWEA0/Liquid-Glass-Android`** (MIT, `View`/XML library, API 24+)
-   - `README.md` — the full component list, gotchas, enum values, API surface.
-   - `llms.txt` — agent integration guide; explicitly states that Compose projects should use
-     `Kyant0/AndroidLiquidGlass` instead, and that the View library must not be driven from Compose.
-   - `docs/LIQUID_GLASS_V2.md` — the lens pipeline: SDF → bevel profile → normal → refraction →
-     dispersion → rim highlight → tint, the inverse-power falloff, `smin` fusion, and the API 24–32
-     C++/NEON fallback.
-   - `liquidglass/src/main/java/com/example/liquidglass/GlassLensRenderer.kt` — the AGSL lens shader
-     (`sdRoundedBox4`, `circleMap`-style bevel profile `pow(1 + 4t, -falloff)`, normals from the SDF
-     gradient, twin specular lobes with `pow(4.5)` lobes, `half3(col * cov)` coverage output).
-   - `LiquidGlassView.kt`, `ScrollEdgeBlurView.kt`, `GlassMaterial.kt`, `Highlight`-equivalent effects,
-     `BackdropCapture.kt` — including the documented recursion limit: *a captured glass must not
-     sample another glass that is sampling it*.
+1. **The bar was handed an empty backdrop.**
+   `MainActivity` built `controlsBackdrop` as `contentBackdrop` only when
+   `liquidGlassEnabled && liquidGlassNav && appStyleMode != 1 && SDK_INT >= S`, and as
+   `emptyBackdrop()` otherwise. `LiquidBottomTabs` then required
+   `backdrop.isCoordinatesDependent` for its "real glass" branch. `LayerBackdrop` reports that as
+   `true`; `emptyBackdrop()` reports `false`. So any one failing flag silently downgraded the bar to the
+   static `liquidSurface` material — a translucent gradient with a 1 dp border, which is exactly what the
+   screenshot showed. Nothing logged, nothing errored. Note that the "modern" style (`appStyleMode != 1`)
+   was an arbitrary exclusion: it had no relation to whether the capture worked.
 
-2. **`Kyant0/backdrop` 1.0.6** — the library Dolphy already depends on (`io.github.kyant0:backdrop`).
-   Sources were read from the published `-sources.jar`, not guessed:
-   - `Shaders.kt` — `RoundedRectRefractionShaderString` and the 7-tap
-     `RoundedRectRefractionWithDispersionShaderString`, `DefaultHighlightShaderString`,
-     `AmbientHighlightShaderString`.
-   - `effects/Lens.kt` — `lens(refractionHeight, refractionAmount, depthEffect, chromaticAberration)`;
-     displacement is `circleMap(1 - -sd / refractionHeight) * refractionAmount` along the SDF gradient,
-     `padding` is expanded for the effect, and `cornerRadii` must be a `CornerBasedShape`.
-   - `effects/Blur.kt`, `effects/ColorFilter.kt` (`vibrancy()` = saturation 1.5 colour matrix).
-   - `highlight/Highlight.kt` and `HighlightStyle.kt` — `Default(angle = 45, falloff = 1)`,
-     `Ambient`, `Plain`; the style draws a stroked outline with a shader built from the same SDF.
-   - `DrawBackdropModifier.kt` — draw order is `onDrawBehind → backdrop layer → onDrawSurface →
-     content → onDrawFront`, and the backdrop is recorded into an internal `GraphicsLayer` with its
-     `renderEffect` attached, so one capture per surface is enough.
-   - `backdrops/LayerBackdrop.kt` / `CanvasBackdrop.kt` — what a `Backdrop` can be: a captured layer
-     (coordinates dependent) or a procedural canvas draw.
+2. **The lens was never given a shape it could shader.**
+   `backdrop`'s `lens()` builds its refraction shader from the SDF of the target shape and **returns
+   early** unless that shape is a `CornerBasedShape` (or an `AbsoluteRoundedCornerShape` /
+   `RoundedRectangularShape` from `kyant-shapes`). A rounded rectangle expressed through a custom
+   `Shape` therefore silently produces no refraction. The bar now uses
+   `RoundedCornerShape(percent = 50)` — a real `CornerBasedShape`, and a capsule, which is the
+   reference's own choice for this bar.
 
-## Why the two libraries are not interchangeable
+3. **The numbers were in the wrong unit and the wrong magnitude.**
+   `LiquidLens.profileDepthPx()`/`amountPx()` take **pixels**, and the old call sites passed a fraction
+   of the short side clamped to 6–30 px. At 3x density that is a 2–10 dp bevel on a 64 dp bar: below the
+   perceptual threshold. Worse, with the lens dead (defect 2) the value never mattered at all.
 
-`QWEA0/Liquid-Glass-Android` is a `FrameLayout` subclass. Dolphy is 100 % Compose; dropping a
-`ViewGroup` into the Compose tree would mean `AndroidView`, a second rendering path, and no access to
-Compose's `GraphicsLayer` capture. The library's own integration guide says the same thing. So Dolphy
-reproduces the *optics* on the stack it already ships (`drawBackdrop` + `lens` + `highlight`), which is
-the same family of operations: SDF lens displacement, gradient-driven highlight, backdrop blur.
+On top of that the bar only had one animation: a single `Animatable` sliding horizontally. Press
+progress — the value that drives the pill's lens, its highlight, its shadow and the panel squash — did
+not exist, so even a working pipeline would have shown a still image sliding.
 
-## The pipeline Dolphy implements
+## What the code does now
 
-`Modifier.liquidLensSurface` (`LiquidLensSurface.kt`):
+`LiquidBottomTabs` (in `com.kyant.backdrop.catalog.components`) draws four layers per frame:
 
-```
-backdrop capture (a sibling layer that does not contain this surface)
-  → gaussian blur          (LiquidLens.BlurDp = 14dp)
-  → vibrancy               (saturation, as the reference calls it)
-  → lens                   (SDF rounded rect, inward displacement, depthEffect = true)
-  → specular rim           (Highlight width 0.5dp, angle 45°, falloff 1)
-  → surface tint           (drawn after the optics, alpha from the token)
-```
+| # | layer | implementation | reference |
+|---|-------|----------------|-----------|
+| 1 | glass panel | `drawBackdrop(backdrop, {capsule})` → `vibrancy()` → `blur(8.dp)` → `lens(24.dp, 24.dp)` → `onDrawSurface { drawRect(containerTint) }` | `LiquidBottomTabs.kt` (catalog), same three effects |
+| 2 | specular rim | invisible copy of the bar exported to its own backdrop, pressed with the same capsule, `Highlight.Default.copy(alpha = pressProgress)` | same file, second `drawBackdrop` |
+| 3 | selection pill | sampled from `rememberCombinedBackdrop(content, bar)` → `lens(10.dp·p, 14.dp·p, chromaticAberration = true)`, `Highlight.Default.copy(p)`, `Shadow(alpha = p)`, `InnerShadow(radius = 8.dp·p)`, velocity stretch in `layerBlock` | same file, third `drawBackdrop` |
+| 4 | labels | icons and text, tinted by selection state | `LiquidBottomTab.kt` |
 
-`LiquidLens.kt` holds every number in one place, with the reasoning:
+Values live in `LiquidLens` (bar section) and in `LiquidLensTest`, which now asserts them, so a future
+edit that "tidies" 24 dp into 24 px fails the build.
 
-| Token | Value | Why |
-| --- | --- | --- |
-| `ProfileDepthFraction` | 0.16 × short side | the bend must scale with the shape, as `bevelWidth` does upstream |
-| `ProfileDepthMin/Max` | 6 / 30 dp | keeps a 48 dp button and a 420 dp sheet both readable |
-| `AmountFraction` | 0.055 × short side | peak rim displacement; above this the rim smears |
-| `AmountMin/Max` | 4 / 16 dp | same reason at both ends |
-| `BlurDp` | 14 dp | iOS 26 glass keeps content recognisable through the surface |
-| `HighlightWidthDp` | 0.5 dp | reference `Highlight` default |
-| `HighlightAlpha` | 0.42 | the style blends with `Plus`, so small values are already bright |
-| `HighlightAngleDegrees` | 45 | reference `HighlightStyle.Default` |
-| `SurfaceTintAlpha` | 0.46 | tint is painted over the optics; above ~0.6 refraction stops reading |
-| `DispersionEnabled` | false | 7 texture fetches per pixel; opt-in only |
+The capture is published whenever liquid glass is enabled and the modern style is in use
+(`glassCaptureEnabled`); the SDK gates moved into the *effects* (blur needs API 31, the lens needs 33),
+where they degrade instead of silently swapping the whole material.
+
+Press physics is a port of the reference's `DampedDragAnimation` + `DragGestureInspector`
+(`LiquidDragAnimation.kt`): position, press progress, scale X/Y and velocity are separate animatables,
+the gesture starts on the **down** event rather than after touch slop, and the released tab is chosen
+from the smoothed value. `LiquidInteractiveHighlight` reproduces the reference's touch-following
+specular disc; it uses a Compose radial gradient instead of the reference's `RuntimeShader` so it also
+appears on Android 12/12L, where the shader path does not exist.
+
+## Why the pill stays visible at rest
+
+The reference's pill is transparent until pressed, because in its demo the pill *is* the selection
+indicator. Dolphy's navigation also has to show which section is active with no finger on screen, so the
+pill paints a 16% accent wash under its optics and fades a 10% white (dark theme) or black (light theme)
+veil out as the press progress rises. Everything else about the pill is the reference's.
+
+## Legibility of the glass
+
+A lens can only refract what is behind it. Sections draw an opaque `MaterialBackground` behind their
+lists, so with a fully transparent bar the lens refracts a flat colour — correct physics, invisible
+result. The container tint is therefore the reference's 40% (`0xFF121212` dark, `0xFFFAFAFA` light),
+which is what gives the bar its readable dark-glass body on top of the refracted content and the rim.
 
 ## Recursion safety
 
 The rule that matters most, and the one that produced two real crashes in earlier Dolphy builds
 (2.16 and 2.16.1): **a glass surface may only sample a layer that does not draw that surface.**
 
-2.16.1 removed the second capture that the first fix relied on. What ships now:
+- Exactly **one** content capture exists: `Modifier.layerBackdrop(contentBackdrop)` on the content
+  subtree in `MainActivity`. Never add a second one.
+- Only **sibling chrome** may sample it: the bottom bar, its FAB, and the scroll-edge chrome. All are
+  drawn next to the captured content, never inside it.
+- Inside the captured content (cards, panels, top bars, buttons) everything still uses the static
+  `liquidGlassSurface` material. `LiquidLens.allowedLensSurfaces` and
+  `LiquidLensTest.onlySiblingChromeMayUseTheLens` enforce this.
+- The bar's own rim layer and the pill sample `content ∩ bar`, never the bar in isolation, which is the
+  reference's own composition and is what makes the pill look like it sits inside the glass.
 
-- There is exactly **one** `layerBackdrop` capture, attached to the content subtree
-  (`Modifier.layerBackdrop(contentBackdrop)` in `MainActivity`, only when the real-glass build path
-  is enabled). Never add a second one — a nested capture was itself a source of the crash.
-- Only **sibling chrome** may sample that capture: the bottom navigation bar
-  (`LiquidBottomTabs(useBackdropEffects = true)`) and the scroll-edge chrome. Both are drawn next to
-  the captured content, never inside it, so their draw cannot re-enter the capture.
-- Everything inside the captured content — cards, panels, top bars, buttons, tab indicators — uses
-  the **static** `liquidGlassSurface` material (blur + rim + tint). It never samples a backdrop.
-- The rule is enforced in code, not by convention: `LiquidLens.allowedLensSurfaces` contains only
-  `BottomNavigationBar` and `ScrollEdgeChrome`, and `LiquidLensTest.onlySiblingChromeMayUseTheLens`
-  fails the build if any other surface is added.
+## Platform degradation
 
-If a future surface needs the lens, it has to be moved outside the captured subtree first; widening
-`allowedLensSurfaces` without moving the composable reintroduces the force close.
+| API | what renders |
+|-----|--------------|
+| 33+ | full pipeline: capture, blur, vibrance, lens, rim, pill dispersion |
+| 31–32 | capture, blur, vibrance, rim, tint — `lens()` is a no-op, so the bevel is absent |
+| < 31 | capture + vibrancy + tint (no `RenderEffect` at all); `ProgressiveBlurContent` keeps the edge blur |
 
-## Accessibility and fallbacks
-
-- API < 31: no `RenderEffect` → static material (`liquidGlassSurface`), no blur, no lens.
-- API 31–32: blur + vibrance + rim, no lens (AGSL needs 33).
-- API 33+: full lens.
-- Reduced motion: pressed-scale and selection springs are disabled through `LocalReducedMotionEnabled`;
-  the optics themselves are static, so there is no continuous animation cost.
-- Contrast: content colour is chosen by `contrastingContentColor` against the surface tint, and the
-  static fallback keeps its border when the lens is unavailable.
+`LiquidLensTest` pins the dp↔px behaviour of the legacy `profileDepthPx`/`amountPx` helpers, which are
+still used by `liquidLensSurface` for scroll-edge chrome.
 
 ## What is *not* claimed
 
-- No physical-device visual validation has been performed. Fluidity, perceived refraction strength and
-  frame pacing on mid-range hardware are unverified.
+- **No physical-device validation of this revision has been performed yet.** The build is verified by CI
+  (compilation + unit tests); perceived refraction, rim brightness, frame pacing and how the bar looks
+  under a real wallpaper are for the user's own hardware to confirm.
 - The `smin` fusion between two glass bodies, the sensor-driven light source, and the scroll-edge
-  progressive blur are **not** implemented. The reference has them; Dolphy does not yet.
-- Dispersion/chromatic aberration is implemented upstream in `lens()` but disabled here.
-- Dolphy does not ship the `QWEA0` AAR. The dependency graph is unchanged: `io.github.kyant0:backdrop`
-  plus Dolphy's own tokens and modifier.
+  progressive blur from the reference are **not** implemented.
+- The bar's rim layer is `alpha(0f)` (as in the reference) and therefore cannot be observed directly in
+  a screenshot's pixel values; it is composited under the bar's own draw.
