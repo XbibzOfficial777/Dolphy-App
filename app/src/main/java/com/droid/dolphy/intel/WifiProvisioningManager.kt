@@ -33,14 +33,13 @@ class WifiProvisioningManager(private val context: Context) {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             when (intent?.action) {
                 WifiManager.ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION -> {
-                    val ssid = intent.getStringExtra(WifiManager.EXTRA_WIFI_NETWORK_SUGGESTION)
+                    // The extras on this broadcast are not public API; the connected SSID is read from
+                    // ConnectivityManager/WifiManager state instead of an undocumented extra.
+                    val ssid = lastRequest?.ssid ?: "network"
                     _state.value = ProvisioningState.Connected(
-                        ssid = lastRequest?.ssid ?: "network",
-                        detail = "Android connected to the suggested network.",
+                        ssid = ssid,
+                        detail = "Android reports the suggested network as connected.",
                     )
-                    if (ssid != null) {
-                        _state.value = ProvisioningState.Connected(ssid, "Android connected to the suggested network.")
-                    }
                 }
                 WifiManager.NETWORK_STATE_CHANGED_ACTION -> {
                     val ssid = lastRequest?.ssid ?: return

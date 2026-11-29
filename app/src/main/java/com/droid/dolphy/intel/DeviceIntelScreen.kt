@@ -341,9 +341,12 @@ private fun DeviceCard(device: IntelDevice, onForget: () -> Unit) {
                 )
             }
             if (device.connectionMethods.isNotEmpty()) {
+                // Labels are resolved outside the lambda: a @Composable call is not allowed inside
+                // joinToString's non-composable block.
+                val methodLabels = device.connectionMethods.map { connectionMethodLabel(it) }
                 Text(
                     text = stringResource(R.string.intel_connection_methods) + ": " +
-                        device.connectionMethods.joinToString(", ") { connectionMethodLabel(it) },
+                        methodLabels.joinToString(", "),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

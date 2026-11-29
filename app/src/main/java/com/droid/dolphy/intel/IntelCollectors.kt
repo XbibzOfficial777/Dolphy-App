@@ -384,7 +384,6 @@ fun usbClassName(deviceClass: Int): String = when (deviceClass) {
     UsbConstants.USB_CLASS_AUDIO -> "audio"
     UsbConstants.USB_CLASS_COMM -> "communications"
     UsbConstants.USB_CLASS_HID -> "HID"
-    UsbConstants.USB_CLASS_PHYSICAL -> "physical"
     UsbConstants.USB_CLASS_PRINTER -> "printer"
     UsbConstants.USB_CLASS_MASS_STORAGE -> "mass storage"
     UsbConstants.USB_CLASS_HUB -> "hub"

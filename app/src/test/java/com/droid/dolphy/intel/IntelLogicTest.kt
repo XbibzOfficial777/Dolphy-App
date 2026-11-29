@@ -1,5 +1,8 @@
 package com.droid.dolphy.intel
 
+import com.droid.dolphy.AuditAnswer
+import com.droid.dolphy.WpsAuditAnswers
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
