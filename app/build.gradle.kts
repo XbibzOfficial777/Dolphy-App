@@ -103,11 +103,9 @@ android {
 
     packaging {
         resources {
-            // Ktor's Netty transport pulls in a Reactor BlockHound service registration, but
-            // neither Reactor nor BlockHound is on the runtime classpath (nothing in this app
-            // references them, and they are JVM-only). R8 flags the dangling service descriptor,
-            // so the descriptor is excluded explicitly. Wildcard form because packaging filters
-            // are matched against the archive entry path during merge, not after.
+            // Neither Reactor nor BlockHound is on the classpath (nothing in this app references
+            // them and they are JVM-only); the dangling service descriptor is dropped in the
+            // merge below and excluded here for the assembled APK.
             excludes += "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
             excludes += "**/reactor/blockhound/**"
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -119,6 +117,17 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+    }
+}
+
+// Ktor drags a Reactor BlockHound service registration into merged_java_res. That artifact is
+// produced before AGP's packaging filters run, so R8 reports a reference to a class that is not
+// on the runtime classpath. Dropping the descriptor from the incoming jars fixes it at the source.
+gradle.taskGraph.whenReady {
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JavaResource") }.configureEach {
+        (this as? com.android.build.gradle.tasks.MergeJavaResource)?.exclude(
+            "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
+        )
     }
 }
 
