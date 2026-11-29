@@ -13,7 +13,7 @@ import android.os.Build
  * One place for the Wi-Fi fields the platform deprecated.
  *
  * `WifiManager.connectionInfo`, `WifiManager.dhcpInfo` and most `WifiInfo` getters (`ssid`, `bssid`,
- * `ipAddress`, `networkId`, `status`, `priority`) are deprecated because Android 12 moved the
+ * `ipAddress`, `networkId`) are deprecated because Android 12 moved the
  * authoritative source to `NetworkCallback` / `LinkProperties`. Those replacements need a live
  * callback and a permission model that the callers here do not have (they are plug-in bridges and
  * diagnostics run on demand), so the legacy values are still the only synchronous source.
@@ -36,9 +36,6 @@ object WifiCompat {
 
     @Suppress("DEPRECATION")
     fun networkId(info: WifiInfo?): Int = info?.networkId ?: -1
-
-    @Suppress("DEPRECATION")
-    fun status(info: WifiInfo?): Int = info?.status ?: Int.MAX_VALUE
 
     @Suppress("DEPRECATION")
     fun macAddress(info: WifiInfo?): String? = info?.macAddress
