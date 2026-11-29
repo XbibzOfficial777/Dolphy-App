@@ -50,11 +50,9 @@ android {
 
     buildTypes {
         debug {
-
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             isDebuggable = true
-
         }
         release {
             isCrunchPngs = false
@@ -109,6 +107,9 @@ android {
             excludes += "/META-INF/INDEX.LIST"
             excludes += "/META-INF/io.netty.versions.properties"
             excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+            // Netty transitively ships a Reactor BlockHound service registration whose class is
+            // not on the runtime classpath; drop the descriptor instead of letting R8 warn about it.
+            excludes += "/META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
         }
 
         jniLibs {
