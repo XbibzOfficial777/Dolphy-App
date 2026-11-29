@@ -184,11 +184,11 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
             list.forEach { c ->
                 arr.put(
                     JSONObject()
-                        .put("networkId", WifiCompat.networkId(c))
-                        .put("ssid", WifiCompat.ssid(c) ?: "")
-                        .put("bssid", WifiCompat.bssid(c) ?: "")
-                        .put("status", WifiCompat.status(c))
-                        .put("priority", WifiCompat.priority(c)),
+                        .put("networkId", WifiCompat.configNetworkId(c))
+                        .put("ssid", WifiCompat.configSsid(c))
+                        .put("bssid", WifiCompat.configBssid(c))
+                        .put("status", WifiCompat.configStatus(c))
+                        .put("priority", WifiCompat.configPriority(c)),
                 )
             }
             arr.toString()
@@ -1598,7 +1598,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
                         }
                     }
                     val svcUuids = JSONArray()
-                    record?.serviceUuids.forEach { svcUuids.put(it.uuid.toString()) }
+                    record?.serviceUuids?.forEach { svcUuids.put(it.uuid.toString()) }
                     val json = JSONObject()
                         .put("name", d.name ?: record?.deviceName ?: "")
                         .put("address", address)
@@ -1650,7 +1650,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
             }
         }
         val svcUuids = JSONArray()
-        record?.serviceUuids.forEach { svcUuids.put(it.uuid.toString()) }
+        record?.serviceUuids?.forEach { svcUuids.put(it.uuid.toString()) }
         return JSONObject()
             .put("name", d?.name ?: record?.deviceName ?: "")
             .put("address", address)

@@ -40,11 +40,22 @@ object WifiCompat {
     @Suppress("DEPRECATION")
     fun macAddress(info: WifiInfo?): String? = info?.macAddress
 
-    @Suppress("DEPRECATION")
-    fun status(info: WifiInfo?): Int = info?.status ?: -1
+    /* ---- WifiConfiguration: the configured-network record, deprecated as a whole in API 33 ---- */
 
     @Suppress("DEPRECATION")
-    fun priority(info: WifiInfo?): Int = info?.priority ?: 0
+    fun configNetworkId(config: android.net.wifi.WifiConfiguration?): Int = config?.networkId ?: -1
+
+    @Suppress("DEPRECATION")
+    fun configSsid(config: android.net.wifi.WifiConfiguration?): String = config?.SSID?.trim('"').orEmpty()
+
+    @Suppress("DEPRECATION")
+    fun configBssid(config: android.net.wifi.WifiConfiguration?): String = config?.BSSID.orEmpty()
+
+    @Suppress("DEPRECATION")
+    fun configStatus(config: android.net.wifi.WifiConfiguration?): Int = config?.status ?: -1
+
+    @Suppress("DEPRECATION")
+    fun configPriority(config: android.net.wifi.WifiConfiguration?): Int = config?.priority ?: 0
 
     /** `ScanResult.SSID` is deprecated in favour of the scan-record API for the same reason. */
     @Suppress("DEPRECATION")
