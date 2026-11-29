@@ -1598,7 +1598,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
                         }
                     }
                     val svcUuids = JSONArray()
-                    record?.serviceUuids?.forEach { svcUuids.put(it.uuid.toString()) }
+                    record?.serviceUuids.forEach { svcUuids.put(it.uuid.toString()) }
                     val json = JSONObject()
                         .put("name", d.name ?: record?.deviceName ?: "")
                         .put("address", address)
@@ -1650,7 +1650,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
             }
         }
         val svcUuids = JSONArray()
-        record?.serviceUuids?.forEach { svcUuids.put(it.uuid.toString()) }
+        record?.serviceUuids.forEach { svcUuids.put(it.uuid.toString()) }
         return JSONObject()
             .put("name", d?.name ?: record?.deviceName ?: "")
             .put("address", address)

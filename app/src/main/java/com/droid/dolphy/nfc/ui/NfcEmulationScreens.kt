@@ -492,6 +492,7 @@ private fun openPaymentSettingsForDolphy(context: Context): Boolean {
         val component = ComponentName(context, NfcType4HostApduService::class.java)
 
         add(
+            @Suppress("DEPRECATION")
             Intent(CardEmulation.ACTION_CHANGE_DEFAULT).apply {
                 putExtra(CardEmulation.EXTRA_CATEGORY, CardEmulation.CATEGORY_PAYMENT)
                 putExtra(CardEmulation.EXTRA_SERVICE_COMPONENT, component)

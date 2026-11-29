@@ -100,7 +100,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.viewinterop.AndroidView
@@ -249,7 +250,7 @@ private class PasswordGroup(
 fun NetworkDiagnosticHubScreen(navController: NavController) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val wifiManager = remember {
         context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
@@ -487,12 +488,15 @@ fun NetworkDiagnosticHubScreen(navController: NavController) {
             return
         }
 
-        runCatching { wifiManager.startScan() }
+        runCatching {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) wifiManager.startScan()
+        }
         val activeSsid = currentSsid()
         val refreshed = runCatching { wifiManager.scanResults.orEmpty() }
             .getOrElse { emptyList() }
             .mapNotNull { scan ->
-                val ssid = scan.SSID?.trim().orEmpty()
+                val ssid = WifiCompat.scanSsid(scan)
                 if (ssid.isBlank()) null else HubWifiNetwork(
                     ssid = ssid,
                     bssid = scan.BSSID,
@@ -542,6 +546,9 @@ fun NetworkDiagnosticHubScreen(navController: NavController) {
                 .apply { acquire(30 * 60 * 1000L) }
         }.getOrNull()
         val wifiLock = runCatching {
+            // HIGH_PERF is the only lock mode that keeps the radio at full power for the flood
+            // test; the newer modes are battery-oriented and throttled by the platform.
+            @Suppress("DEPRECATION")
             wifiManager.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Dolphy:netflood")
                 .apply { acquire() }
         }.getOrNull()
@@ -1785,7 +1792,9 @@ fun NetworkDiagnosticHubScreen(navController: NavController) {
                                     }
                                     com.droid.dolphy.AccentButton(
                                         onClick = {
-                                            clipboardManager.setText(AnnotatedString(foundPassword))
+                                            scope.launch {
+                                                clipboard.setClipEntry(ClipData.newPlainText("password", foundPassword).toClipEntry())
+                                            }
                                             passwordCopied = true
                                             haptics.performHapticFeedback(
                                                 androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress,
@@ -2422,8 +2431,12 @@ private fun testPasswordViaSuggestion(
                 "Android did not accept the suggestion (status $addStatus); check Dolphy approval",
             )
         }
-        @Suppress("DEPRECATION")
-        runCatching { wifiManager.startScan() }
+        // Scanning is rate-limited and deprecated for one-shot requests on API 28+; the flood
+        // test only needs the radio active, which the wake lock above already guarantees.
+        runCatching {
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) wifiManager.startScan()
+        }
 
         val deadline = System.currentTimeMillis() + 20_000
         while (System.currentTimeMillis() < deadline) {

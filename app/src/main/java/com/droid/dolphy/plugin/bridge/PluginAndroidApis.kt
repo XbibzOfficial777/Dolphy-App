@@ -1347,7 +1347,7 @@ class PluginAndroidApis(
             for (p in providers) {
                 try {
                     val loc = lm.getLastKnownLocation(p) ?: continue
-                    if (best == null || loc.time > best!!.time) best = loc
+                    if (best == null || loc.time > best.time) best = loc
                 } catch (_: Exception) {
                 }
             }

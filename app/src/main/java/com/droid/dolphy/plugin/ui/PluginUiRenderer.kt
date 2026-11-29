@@ -685,10 +685,8 @@ fun PluginUiRenderer(
         }
 
         is UiNode.Empty -> {}
-        is UiNode.TopBar -> {
-
-            SectionTopBar(title = node.title, onBack = if (node.showBack) onBack else null, accentColor = accent)
-        }
+        // UiNode.TopBar is not itself a UiNode (it is only reachable through Scaffold.topBar,
+        // rendered above), so there is deliberately no branch for it here.
     }
 }
 

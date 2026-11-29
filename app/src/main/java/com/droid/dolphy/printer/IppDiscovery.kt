@@ -1,6 +1,7 @@
 package com.droid.dolphy.printer
 
 import android.content.Context
+import android.os.Build
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import kotlinx.coroutines.CompletableDeferred
@@ -11,6 +12,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executor
 
 class IppDiscovery(
     context: Context,
@@ -18,6 +20,14 @@ class IppDiscovery(
     private val onPrinter: (IppPrinter) -> Unit,
     private val onError: (String) -> Unit,
 ) {
+    // NsdManager delivers callbacks on the executor given to resolveService on API 34+.
+    // This resolver already collects on the main dispatcher, so the main executor keeps the
+    // callback ordering identical to the pre-34 behaviour.
+    private val resolveExecutor: Executor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        context.mainExecutor
+    } else {
+        Executor { command -> command.run() }
+    }
     private val manager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val listeners = ConcurrentHashMap<String, NsdManager.DiscoveryListener>()
     private val queue = Channel<Pair<String, NsdServiceInfo>>(Channel.UNLIMITED)
@@ -69,9 +79,16 @@ class IppDiscovery(
                 deferred.complete(serviceInfo)
             }
         }
-        runCatching { manager.resolveService(service, listener) }.onFailure { deferred.complete(null) }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                manager.resolveService(service, resolveExecutor, listener)
+            } else {
+                @Suppress("DEPRECATION")
+                manager.resolveService(service, listener)
+            }
+        }.onFailure { deferred.complete(null) }
         val resolved = withTimeoutOrNull(5_000) { deferred.await() } ?: return null
-        val address = resolved.host?.hostAddress ?: return null
+        val address = resolved.hostAddresses.firstOrNull()?.hostAddress ?: return null
         val host = if (address.contains(':')) "[${address.replace("%", "%25")}]" else address
         val attributes = resolved.attributes
         val path = attributes["rp"]?.toString(Charsets.UTF_8)?.trim('/')?.ifBlank { "ipp/print" } ?: "ipp/print"

@@ -141,6 +141,7 @@ class NrfScannerViewModel : ViewModel() {
                         }
                     }
 
+                    @Deprecated("Platform callback deprecated in API 33; the value overload is used instead")
                     override fun onCharacteristicRead(
                         gatt: BluetoothGatt,
                         characteristic: BluetoothGattCharacteristic,

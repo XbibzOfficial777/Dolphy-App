@@ -108,7 +108,7 @@ fun PluginAboutScreen(navController: NavController) {
                         from java import jclass
 
                         BluetoothAdapter = jclass("android.bluetooth.BluetoothAdapter")
-                        adapter = BluetoothAdapter.getDefaultAdapter()
+                        adapter = context.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter
                         result = self.root("id; getenforce; ls /sys/class/udc")
                         context = self.api.getContext()
                         app_class = self.api.getClassLoader().loadClass(

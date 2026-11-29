@@ -40,6 +40,10 @@ object WifiCompat {
     @Suppress("DEPRECATION")
     fun macAddress(info: WifiInfo?): String? = info?.macAddress
 
+    /** `ScanResult.SSID` is deprecated in favour of the scan-record API for the same reason. */
+    @Suppress("DEPRECATION")
+    fun scanSsid(scan: android.net.wifi.ScanResult): String = scan.SSID?.trim().orEmpty()
+
     /** Current `WifiInfo`; the platform has no synchronous replacement. */
     @Suppress("DEPRECATION")
     fun connectionInfo(manager: WifiManager?): WifiInfo? = manager?.connectionInfo

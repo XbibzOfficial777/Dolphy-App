@@ -108,7 +108,7 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import com.droid.dolphy.trackBadHidRun
 
-private enum class PcSection(@StringRes val titleRes: Int, val icon: ImageVector) {
+private enum class PcSection(@param:StringRes val titleRes: Int, val icon: ImageVector) {
     Mouse(R.string.hid_pc_mouse, Icons.Default.Mouse),
     Keyboard(R.string.hid_pc_keyboard, Icons.Default.Keyboard),
     Controls(R.string.hid_pc_controls, Icons.Default.Tune),

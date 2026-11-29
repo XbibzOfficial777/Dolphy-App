@@ -1,5 +1,7 @@
 package com.droid.dolphy.nfc.ui
 
+import android.content.ClipData
+
 import com.droid.dolphy.DolphyIconButton
 
 import android.app.Activity
@@ -27,7 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +46,7 @@ import com.droid.dolphy.qr.QrAudioSpooferViewModel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +57,7 @@ fun NfcAudioSpooferScreen(
 ) {
     val logs by viewModel.logs.collectAsState()
     val isStarted by viewModel.isStarted.collectAsState()
+    val scope = rememberCoroutineScope()
     val serverIp by viewModel.serverIp.collectAsState()
     val pageType by viewModel.pageType.collectAsState()
     val scrollState = rememberScrollState()
@@ -199,11 +204,13 @@ fun NfcAudioSpooferScreen(
             ) {
                 Text(spoofUrl, color = Color.Gray, fontSize = 12.sp)
                 if (isStarted && serverIp != null) {
-                    val clipboard = LocalClipboardManager.current
+                    val clipboard = LocalClipboard.current
                     val context = LocalContext.current
                     DolphyIconButton(
                         onClick = {
-                            clipboard.setText(AnnotatedString(spoofUrl))
+                            scope.launch {
+                                clipboard.setClipEntry(ClipData.newPlainText("spoof url", spoofUrl).toClipEntry())
+                            }
                             Toast.makeText(context, "URL disalin ke papan klip", Toast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.size(32.dp)

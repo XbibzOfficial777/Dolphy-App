@@ -13,6 +13,7 @@ class DolphyApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        BluetoothHelper.attach(this)
         PluginDownloadPolicy.initialize(this)
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->

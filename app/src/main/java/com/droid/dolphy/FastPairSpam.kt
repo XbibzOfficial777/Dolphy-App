@@ -490,7 +490,7 @@ class FastPairSpam : Spammer {
         FastPairDevice("0xF00E97", "F00E97_bruce"),
     )
 
-    lateinit var devicesAdvertiseData: Array<AdvertiseData>
+    val devicesAdvertiseData: Array<AdvertiseData>
     private var loop = 0
     private val executor = Executors.newSingleThreadExecutor()!!
 

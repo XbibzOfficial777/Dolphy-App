@@ -403,8 +403,8 @@ class BluetoothAudioManager(private val context: Context) {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
 
-            val inputBuffers = codec.inputBuffers
-            val outputBuffers = codec.outputBuffers
+            // MediaCodec deprecated the buffer arrays in API 21 in favour of
+            // getInputBuffer()/getOutputBuffer(), which return the same ByteBuffers per index.
             val bufferInfo = MediaCodec.BufferInfo()
 
             var trackIndex = -1
@@ -419,8 +419,8 @@ class BluetoothAudioManager(private val context: Context) {
 
                     if (!inputEof) {
                         val inputBufferIndex = codec.dequeueInputBuffer(10000)
-                        if (inputBufferIndex >= 0) {
-                            val inputBuffer = inputBuffers[inputBufferIndex]
+                        val inputBuffer = if (inputBufferIndex >= 0) codec.getInputBuffer(inputBufferIndex) else null
+                        if (inputBuffer != null) {
                             inputBuffer.clear()
 
                             val bytesRead = inputStream.read(pcmBuffer, 0, minOf(pcmBuffer.size, inputBuffer.remaining()))
@@ -444,11 +444,11 @@ class BluetoothAudioManager(private val context: Context) {
                             muxerStarted = true
                         }
                         outputBufferIndex >= 0 -> {
-                            val outputBuffer = outputBuffers[outputBufferIndex]
+                            val outputBuffer = codec.getOutputBuffer(outputBufferIndex)
                             if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                                 bufferInfo.size = 0
                             }
-                            if (bufferInfo.size > 0 && muxerStarted) {
+                            if (outputBuffer != null && bufferInfo.size > 0 && muxerStarted) {
                                 outputBuffer.position(bufferInfo.offset)
                                 outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
                                 muxer.writeSampleData(trackIndex, outputBuffer, bufferInfo)

@@ -4296,7 +4296,7 @@ fun BleSectionScreen(section: BleSection, onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (isExpanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+                                imageVector = if (isExpanded) Icons.Default.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "Luaskan",
                                 tint = MaterialTheme.colorScheme.onBackground
                             )
@@ -5251,7 +5251,7 @@ fun DolphyScreen(viewModel: DolphyViewModel, navController: NavController? = nul
 
                     val progress = (dolphyState.icounter % 100) / 100f
                     LinearProgressIndicator(
-                        progress = progress,
+                        progress = { progress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(6.dp)
@@ -5324,7 +5324,16 @@ fun ConnectedButtonGroup(
     accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    ButtonGroup(modifier = modifier.fillMaxWidth()) {
+    ButtonGroup(
+        modifier = modifier.fillMaxWidth(),
+        overflowIndicator = {
+            Text(
+                text = "+${options.size}",
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            )
+        },
+    ) {
         options.forEach { (label, value) ->
             toggleableItem(
                 selectedValue == value,

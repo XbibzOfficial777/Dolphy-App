@@ -126,7 +126,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
         data class Connected(val deviceName: String) : HidStatus()
     }
 
-    enum class BtDeviceKind(@StringRes val titleRes: Int) {
+    enum class BtDeviceKind(@param:StringRes val titleRes: Int) {
         Computer(R.string.hid_device_pc),
         IPhone(R.string.hid_device_iphone),
         Phone(R.string.hid_device_phone),
@@ -1007,7 +1007,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
                         val delayMs = (550L + reconnectAttemptCount * 140L).coerceAtMost(if (isPcBonding) 2500L else 1800L)
                         mainHandler.postDelayed({
                             reconnectInProgress = false
-                            targetAddress?.let { service.connectDirect(it) }
+                            targetAddress.let { service.connectDirect(it) }
                         }, delayMs)
                     } else if (reconnectAttemptCount >= maxAttempts) {
                         hidStatus.value = HidStatus.Disconnected
