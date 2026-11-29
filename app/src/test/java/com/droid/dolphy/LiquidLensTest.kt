@@ -62,6 +62,20 @@ class LiquidLensTest {
     }
 
     @Test
+    fun onlySiblingChromeMayUseTheLens() {
+        // Regression guard for the 2.16 crash: a surface drawn *inside* the captured content must not
+        // sample that content. The allow-list is therefore limited to chrome that is a sibling of the
+        // capture, and every other glass surface keeps the static material.
+        val lensSurfaces = LiquidLens.allowedLensSurfaces
+        assertTrue(lensSurfaces.contains(LiquidLens.LensSurface.BottomNavigationBar))
+        assertTrue(lensSurfaces.contains(LiquidLens.LensSurface.ScrollEdgeChrome))
+        assertFalse(lensSurfaces.contains(LiquidLens.LensSurface.TopBar))
+        assertFalse(lensSurfaces.contains(LiquidLens.LensSurface.Button))
+        assertFalse(lensSurfaces.contains(LiquidLens.LensSurface.ContentCard))
+        assertFalse(lensSurfaces.contains(LiquidLens.LensSurface.TabIndicator))
+    }
+
+    @Test
     fun dispersionStaysOptedOutByDefault() {
         assertFalse(LiquidLens.DispersionEnabled)
     }

@@ -24,6 +24,10 @@ import com.kyant.backdrop.highlight.HighlightStyle
  * refraction readable through the glass; painting the tint underneath (the old `liquidGlassSurface`
  * fallback) is what made the chrome look like flat translucent plastic.
  *
+ * Only call this from chrome that is a sibling of the capture (bottom navigation, scroll-edge bars).
+ * A surface drawn inside the captured content must not call it: see [LiquidLens.allowedLensSurfaces]
+ * and the regression test `onlySiblingChromeMayUseTheLens`.
+ *
  * Deliberate constraints:
  *  - The sampled [backdrop] must be a sibling layer that does not contain this surface. Sampling an
  *    ancestor that also draws the surface is the documented RenderThread recursion path.

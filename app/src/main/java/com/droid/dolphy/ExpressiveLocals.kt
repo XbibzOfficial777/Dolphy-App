@@ -28,8 +28,6 @@ val LocalLiquidGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 val LocalLiquidGlassContentBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 
-val LocalLiquidGlassTopBarBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-
 
 @Composable
 fun isLiquidGlassChrome(): Boolean =

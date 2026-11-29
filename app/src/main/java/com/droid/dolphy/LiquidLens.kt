@@ -108,6 +108,26 @@ object LiquidLens {
     /** Largest profile depth in px at [ReferenceDensity]; useful for guards in tests. */
     const val ReferenceProfileDepthPx = ProfileDepthMaxDp * ReferenceDensity
 
+    /**
+     * Surfaces that are drawn *inside* the captured content must never sample that capture: doing so
+     * re-enters their own draw and recurses through the RenderThread. Only chrome that is a sibling of
+     * the capture may use the lens pipeline.
+     */
+    enum class LensSurface {
+        BottomNavigationBar,
+        ScrollEdgeChrome,
+        TopBar,
+        Button,
+        ContentCard,
+        TabIndicator,
+    }
+
+    /** The only surfaces allowed to sample the backdrop capture. */
+    val allowedLensSurfaces: Set<LensSurface> = setOf(
+        LensSurface.BottomNavigationBar,
+        LensSurface.ScrollEdgeChrome,
+    )
+
     /** True when the runtime shader path can be used at all (AGSL is API 33+). */
     fun lensAvailable(sdkInt: Int): Boolean = sdkInt >= 33
 

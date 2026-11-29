@@ -91,16 +91,15 @@ fun SectionTopBar(
     )
     CenterAlignedTopAppBar(
         modifier = if (liquid) {
-            // Only a capture that does not contain this bar may be sampled; see LiquidLensSurface.
-            val safeBackdrop = LocalLiquidGlassTopBarBackdrop.current
+            // Top bars sit inside the captured content. They keep the static glass material: a lens
+            // here would have to sample the layer that contains this very bar.
             Modifier
                 .fillMaxWidth()
-                .liquidLensSurface(
-                    backdrop = safeBackdrop,
+                .liquidGlassSurface(
                     shape = RectangleShape,
                     tint = MaterialTheme.colorScheme.surfaceContainerHigh,
                     variant = LiquidGlassVariant.Secondary,
-                    tintAlpha = 0.52f,
+                    containerAlpha = 0.82f,
                 )
         } else Modifier.fillMaxWidth(),
         title = titleContent,

@@ -989,19 +989,6 @@ fun MainScaffold(
         else -> com.kyant.backdrop.backdrops.emptyBackdrop()
     }
 
-    // Top bars are *inside* the captured content, so they must not sample contentBackdrop: that would
-    // re-enter their own draw and recurse through the RenderThread. This second capture records the
-    // same background layers without the chrome, and only top bars sample it.
-    val topBarBackdropSource = rememberLayerBackdrop {
-        drawRect(backdropBaseColor)
-        drawContent()
-    }
-    val topBarBackdrop: Backdrop? = when {
-        !liquidGlassEnabled -> null
-        realGlassCaptureEnabled -> topBarBackdropSource
-        else -> null
-    }
-
     CompositionLocalProvider(
         LocalPerformanceModeEnabled provides performanceModeEnabled,
         LocalLiquidGlassEnabled provides liquidGlassEnabled,
@@ -1010,7 +997,6 @@ fun MainScaffold(
         LocalLiquidGlassNav provides liquidGlassNav,
         LocalLiquidGlassBackdrop provides controlsBackdrop,
         LocalLiquidGlassContentBackdrop provides null,
-        LocalLiquidGlassTopBarBackdrop provides topBarBackdrop,
         LocalSectionTopBarScrollBehavior provides null,
     ) {
     Box(
@@ -1051,12 +1037,7 @@ fun MainScaffold(
                 .fillMaxSize()
                 .then(
                     if (realGlassCaptureEnabled) {
-                        // Same subtree, two independent captures. Only one layer may be captured at a
-                        // time: layerBackdrop records its source and skips any nested capture inside it,
-                        // so the inner top-bar capture stays empty and cannot sample the chrome.
-                        Modifier
-                            .layerBackdrop(contentBackdrop)
-                            .layerBackdrop(topBarBackdropSource)
+                        Modifier.layerBackdrop(contentBackdrop)
                     } else {
                         Modifier
                     },

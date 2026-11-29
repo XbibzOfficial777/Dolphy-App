@@ -56,7 +56,6 @@ import com.droid.dolphy.LiquidSizing
 import com.droid.dolphy.LocalReducedMotionEnabled
 import com.droid.dolphy.contrastingContentColor
 import com.droid.dolphy.liquidGlassSurface
-import com.droid.dolphy.liquidLensSurface
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -110,10 +109,12 @@ fun LiquidButton(
                 scaleY = scale
             }
             .then(heightModifier)
-            .liquidLensSurface(
-                backdrop = backdrop,
-                shape = RoundedCornerShape(LiquidRadius.MajorSurface),
-                tint = surfaceColor,
+            // Buttons are drawn inside the captured content; sampling that capture here would
+            // recursively draw the button into the layer it reads. Static material only.
+            .liquidSurface(
+                RoundedCornerShape(LiquidRadius.MajorSurface),
+                surfaceColor,
+                containerAlpha = 0.84f,
                 variant = LiquidGlassVariant.Primary,
             )
             .then(
@@ -197,13 +198,11 @@ fun LiquidBottomTabs(
                         },
                     )
                 } else {
-                    // Same lens pipeline, cheaper settings: this bar is drawn inside the app content.
-                    Modifier.liquidLensSurface(
-                        backdrop = null,
-                        shape = barShape,
-                        tint = barColor,
+                    Modifier.liquidSurface(
+                        barShape,
+                        barColor,
+                        containerAlpha = 0.64f,
                         variant = LiquidGlassVariant.Dark,
-                        tintAlpha = 0.64f,
                     )
                 },
             )
@@ -258,14 +257,14 @@ fun LiquidBottomTabs(
                     scaleY = indicatorScaleY
                 }
                 .padding(4.dp)
-                // The selection droplet is the most visible lens in the reference tab bar: it
-                // refracts the bar content underneath it as it slides.
-                .liquidLensSurface(
-                    backdrop = backdrop,
-                    shape = CircleShape,
-                    tint = MaterialTheme.colorScheme.primary,
+                // The droplet is drawn *inside* the bar, which is itself sampling the capture.
+                // Sampling the same capture from here would recurse; the droplet keeps the static
+                // material and a strong tint so it still reads as a solid selection pill.
+                .liquidSurface(
+                    CircleShape,
+                    MaterialTheme.colorScheme.primary,
+                    containerAlpha = 0.90f,
                     variant = LiquidGlassVariant.Primary,
-                    tintAlpha = 0.62f,
                 )
         )
         Row(
