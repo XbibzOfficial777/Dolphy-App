@@ -1,6 +1,5 @@
 package com.droid.dolphy
 
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import org.junit.Assert.assertEquals
@@ -79,7 +78,7 @@ class LiquidMotionTest {
             LiquidAnim.state<Float>(motionEnabled = false),
             LiquidAnim.surface<Float>(motionEnabled = false),
         ).forEach { spec ->
-            assertTrue("expected a finite spec", spec is FiniteAnimationSpec<*>)
+            // The return type already guarantees a finite spec; the property under test is the duration.
             assertEquals(0, (spec as TweenSpec<*>).durationMillis)
         }
     }
