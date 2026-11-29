@@ -1,5 +1,7 @@
 # Liquid Glass in Dolphy — implementation notes
 
+> Status: describes the behaviour shipped in **2.16.1** (versionCode 37).
+
 This document records what Dolphy actually implements, which reference each decision came from, and
 what is deliberately *not* claimed. It exists so the design can be reviewed without re-reading the
 upstream repositories.
@@ -75,18 +77,25 @@ backdrop capture (a sibling layer that does not contain this surface)
 
 ## Recursion safety
 
-The rule that matters most, and the one that produced a real SIGSEGV in an earlier Dolphy build:
-**a glass surface may only sample a layer that does not draw that surface.**
+The rule that matters most, and the one that produced two real crashes in earlier Dolphy builds
+(2.16 and 2.16.1): **a glass surface may only sample a layer that does not draw that surface.**
 
-- Bottom navigation and floating chrome are siblings of the captured content, so they sample
-  `contentBackdrop` (the `layerBackdrop` on the content subtree).
-- Top bars are *inside* that subtree. They therefore sample a second capture,
-  `LocalLiquidGlassTopBarBackdrop`, attached at the same place. Only one `layerBackdrop` on a subtree
-  is ever active: it records its source and skips nested captures, so the inner capture stays empty
-  rather than sampling the chrome. When the inner capture is empty the top bar falls back to the
-  static `liquidGlassSurface` material — it never samples itself.
-- In-content glass cards sample `contentBackdrop`; because a `drawBackdrop` surface is drawn into its
-  own `GraphicsLayer`, a card cannot re-enter the content capture.
+2.16.1 removed the second capture that the first fix relied on. What ships now:
+
+- There is exactly **one** `layerBackdrop` capture, attached to the content subtree
+  (`Modifier.layerBackdrop(contentBackdrop)` in `MainActivity`, only when the real-glass build path
+  is enabled). Never add a second one — a nested capture was itself a source of the crash.
+- Only **sibling chrome** may sample that capture: the bottom navigation bar
+  (`LiquidBottomTabs(useBackdropEffects = true)`) and the scroll-edge chrome. Both are drawn next to
+  the captured content, never inside it, so their draw cannot re-enter the capture.
+- Everything inside the captured content — cards, panels, top bars, buttons, tab indicators — uses
+  the **static** `liquidGlassSurface` material (blur + rim + tint). It never samples a backdrop.
+- The rule is enforced in code, not by convention: `LiquidLens.allowedLensSurfaces` contains only
+  `BottomNavigationBar` and `ScrollEdgeChrome`, and `LiquidLensTest.onlySiblingChromeMayUseTheLens`
+  fails the build if any other surface is added.
+
+If a future surface needs the lens, it has to be moved outside the captured subtree first; widening
+`allowedLensSurfaces` without moving the composable reintroduces the force close.
 
 ## Accessibility and fallbacks
 
