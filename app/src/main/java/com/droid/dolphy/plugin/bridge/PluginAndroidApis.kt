@@ -1916,7 +1916,9 @@ class PluginAndroidApis(
                 mainHandler.post { onEvent(JSONObject()
                     .put("event", "readRequest").put("address", device.address)
                     .put("uuid", ch.uuid.toString()).put("requestId", requestId).put("offset", offset).toString()) }
-                try { gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, ch.value ?: ByteArray(0)) } catch (_: Exception) {}
+                // The read-request callback carries no value on API < 33, so the platform-side
+                // getter is read through the single documented helper at the bottom of this file.
+                try { gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, legacyValueOf(ch)) } catch (_: Exception) {}
             }
             override fun onCharacteristicWriteRequest(device: BluetoothDevice, requestId: Int, ch: BluetoothGattCharacteristic, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray?) {
                 mainHandler.post { onEvent(JSONObject()
@@ -2057,7 +2059,7 @@ class PluginAndroidApis(
                     .put("band", if (freq < 3000) "2.4GHz" else if (freq < 6000) "5GHz" else "6GHz")
                     .put("networkCount", aps.size)
                     .put("strongestRssi", aps.maxOfOrNull { it.level } ?: -100)
-                    .put("ssids", JSONArray(aps.mapNotNull { it.SSID?.takeIf { s -> s.isNotEmpty() } }.distinct())))
+                    .put("ssids", JSONArray(aps.mapNotNull { WifiCompat.scanSsid(it).takeIf { s -> s.isNotEmpty() } }.distinct())))
             }
             arr.toString()
         } catch (_: Exception) { "[]" }
@@ -2128,3 +2130,6 @@ class PluginAndroidApis(
     }
 }
 
+@Suppress("DEPRECATION")
+private fun legacyValueOf(characteristic: BluetoothGattCharacteristic): ByteArray =
+    characteristic.value ?: ByteArray(0)

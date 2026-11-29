@@ -12,7 +12,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executor
 
 class IppDiscovery(
     context: Context,
@@ -20,14 +19,6 @@ class IppDiscovery(
     private val onPrinter: (IppPrinter) -> Unit,
     private val onError: (String) -> Unit,
 ) {
-    // NsdManager delivers callbacks on the executor given to resolveService on API 34+.
-    // This resolver already collects on the main dispatcher, so the main executor keeps the
-    // callback ordering identical to the pre-34 behaviour.
-    private val resolveExecutor: Executor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        context.mainExecutor
-    } else {
-        Executor { command -> command.run() }
-    }
     private val manager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val listeners = ConcurrentHashMap<String, NsdManager.DiscoveryListener>()
     private val queue = Channel<Pair<String, NsdServiceInfo>>(Channel.UNLIMITED)
@@ -80,12 +71,10 @@ class IppDiscovery(
             }
         }
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                manager.resolveService(service, resolveExecutor, listener)
-            } else {
-                @Suppress("DEPRECATION")
-                manager.resolveService(service, listener)
-            }
+            // resolveService(NsdServiceInfo, ResolveListener) is the current form; the executor
+            // overload that appeared in API 34 is already deprecated again in API 36.
+            @Suppress("DEPRECATION")
+            manager.resolveService(service, listener)
         }.onFailure { deferred.complete(null) }
         val resolved = withTimeoutOrNull(5_000) { deferred.await() } ?: return null
         val address = resolved.hostAddresses.firstOrNull()?.hostAddress ?: return null

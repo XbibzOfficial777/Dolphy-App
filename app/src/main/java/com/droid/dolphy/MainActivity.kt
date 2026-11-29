@@ -6714,7 +6714,7 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
             return AdvertiseStartResult.Error(application.getString(R.string.error_enable_bluetooth_first))
         }
 
-        if (bluetoothAdapter?.isMultipleAdvertisementSupported != true) {
+        if (bluetoothAdapter.isMultipleAdvertisementSupported != true) {
             return AdvertiseStartResult.Error(application.getString(R.string.error_ble_advertising_unsupported))
         }
 

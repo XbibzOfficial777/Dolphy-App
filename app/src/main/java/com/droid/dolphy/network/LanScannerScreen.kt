@@ -216,8 +216,6 @@ private val ouiVendors = mapOf(
 @Composable
 fun LanScannerScreen(navController: NavController) {
     val context = LocalContext.current
-    // NsdManager resolves on this executor; the scan loop already runs on the main dispatcher.
-    val resolveExecutor = context.mainExecutor
     val accent = MaterialTheme.colorScheme.primary
     val scope = rememberCoroutineScope()
 
@@ -387,12 +385,8 @@ fun LanScannerScreen(navController: NavController) {
                                 if (host != null) resolvedNames[host] = si.serviceName
                             }
                         }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                            ndm.resolveService(serviceInfo, resolveExecutor, resolveListener)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            ndm.resolveService(serviceInfo, resolveListener)
-                        }
+                        @Suppress("DEPRECATION")
+                        ndm.resolveService(serviceInfo, resolveListener)
                     }
                     override fun onServiceLost(serviceInfo: NsdServiceInfo) {}
                     override fun onDiscoveryStopped(serviceType: String) {}

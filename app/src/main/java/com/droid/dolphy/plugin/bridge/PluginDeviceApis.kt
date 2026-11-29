@@ -90,7 +90,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
             sorted.forEach { r ->
                 arr.put(
                     JSONObject()
-                        .put("ssid", r.SSID ?: "")
+                        .put("ssid", WifiCompat.scanSsid(r))
                         .put("bssid", r.BSSID ?: "")
                         .put("rssi", r.level)
                         .put("frequency", r.frequency)
@@ -184,11 +184,11 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
             list.forEach { c ->
                 arr.put(
                     JSONObject()
-                        .put("networkId", c.networkId)
-                        .put("ssid", c.SSID?.trim('"') ?: "")
-                        .put("bssid", c.BSSID ?: "")
-                        .put("status", c.status)
-                        .put("priority", c.priority),
+                        .put("networkId", WifiCompat.networkId(c))
+                        .put("ssid", WifiCompat.ssid(c) ?: "")
+                        .put("bssid", WifiCompat.bssid(c) ?: "")
+                        .put("status", WifiCompat.status(c))
+                        .put("priority", WifiCompat.priority(c)),
                 )
             }
             arr.toString()
@@ -1598,7 +1598,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
                         }
                     }
                     val svcUuids = JSONArray()
-                    record?.serviceUuids?.forEach { svcUuids.put(it.uuid.toString()) }
+                    record?.serviceUuids.forEach { svcUuids.put(it.uuid.toString()) }
                     val json = JSONObject()
                         .put("name", d.name ?: record?.deviceName ?: "")
                         .put("address", address)
@@ -1650,7 +1650,7 @@ class PluginDeviceApis(private val context: Context, private val pluginId: Strin
             }
         }
         val svcUuids = JSONArray()
-        record?.serviceUuids?.forEach { svcUuids.put(it.uuid.toString()) }
+        record?.serviceUuids.forEach { svcUuids.put(it.uuid.toString()) }
         return JSONObject()
             .put("name", d?.name ?: record?.deviceName ?: "")
             .put("address", address)

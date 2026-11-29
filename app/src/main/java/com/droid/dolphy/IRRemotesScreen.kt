@@ -585,7 +585,7 @@ object IrRepository {
                         rawData = trimmed.substringAfter(':').trim()
                         pattern = rawData.split(Regex("\\s+"))
                             .mapNotNull { it.toIntOrNull() }.toIntArray()
-                        if (pattern?.isEmpty() == true) pattern = null
+                        if (pattern.isEmpty()) pattern = null
                     }
                     trimmed.startsWith("type:") -> {
 
