@@ -197,11 +197,13 @@ fun LiquidBottomTabs(
                         },
                     )
                 } else {
-                    Modifier.liquidSurface(
-                        barShape,
-                        barColor,
-                        containerAlpha = 0.64f,
+                    // Same lens pipeline, cheaper settings: this bar is drawn inside the app content.
+                    Modifier.liquidLensSurface(
+                        backdrop = null,
+                        shape = barShape,
+                        tint = barColor,
                         variant = LiquidGlassVariant.Dark,
+                        tintAlpha = 0.64f,
                     )
                 },
             )
@@ -256,11 +258,14 @@ fun LiquidBottomTabs(
                     scaleY = indicatorScaleY
                 }
                 .padding(4.dp)
-                .liquidSurface(
-                    CircleShape,
-                    MaterialTheme.colorScheme.primary,
-                    containerAlpha = 0.90f,
+                // The selection droplet is the most visible lens in the reference tab bar: it
+                // refracts the bar content underneath it as it slides.
+                .liquidLensSurface(
+                    backdrop = backdrop,
+                    shape = CircleShape,
+                    tint = MaterialTheme.colorScheme.primary,
                     variant = LiquidGlassVariant.Primary,
+                    tintAlpha = 0.62f,
                 )
         )
         Row(
