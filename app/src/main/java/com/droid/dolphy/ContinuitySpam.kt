@@ -122,7 +122,7 @@ class ContinuitySpam(private val type: ContinuityType, private val crashMode: Bo
 
                 try {
                     bluetoothAdvertiser.advertise(data, scanResponse)
-                    runnable?.run()
+                    blinkRunnable?.run()
                     BleSpamRuntime.trackSentPackets()
                 } catch (e: Exception) {
                     Log.w(TAG, "advertise: ${e.message}")

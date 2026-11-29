@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
-import android.os.Vibrator
 import android.os.VibrationEffect
 import android.bluetooth.BluetoothDevice
 import androidx.compose.animation.animateContentSize
