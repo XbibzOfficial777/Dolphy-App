@@ -1,6 +1,10 @@
-import java.net.URI
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.URI
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 val releaseKeystoreFile = System.getenv("DOLPHY_KEYSTORE_FILE")
 
@@ -131,8 +135,8 @@ val stripBlockHoundFromJar: (File) -> Unit = { jar: File ->
     if (jar.isFile) {
         val tmp = File(jar.parentFile, jar.name + ".stripped")
         var removed = false
-        java.util.zip.ZipInputStream(jar.inputStream().buffered()).use { input: java.util.zip.ZipInputStream ->
-            java.util.zip.ZipOutputStream(tmp.outputStream().buffered()).use { output: java.util.zip.ZipOutputStream ->
+        ZipInputStream(jar.inputStream().buffered()).use { input: ZipInputStream ->
+            ZipOutputStream(tmp.outputStream().buffered()).use { output: ZipOutputStream ->
                 while (true) {
                     val entry = input.nextEntry
                     if (entry == null) {
@@ -140,7 +144,7 @@ val stripBlockHoundFromJar: (File) -> Unit = { jar: File ->
                     } else if (entry.name == blockHoundDescriptor) {
                         removed = true
                     } else {
-                        output.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                        output.putNextEntry(ZipEntry(entry.name))
                         input.copyTo(output)
                         output.closeEntry()
                     }
