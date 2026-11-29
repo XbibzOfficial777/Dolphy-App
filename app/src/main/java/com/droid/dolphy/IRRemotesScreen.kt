@@ -3138,7 +3138,7 @@ private fun DpadSection(groups: IrRemoteGroups, onPress: (IrButton) -> Unit) {
         }
         groups.dpadLeft?.let {
             RemoteDpadButton(
-                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                icon = Icons.Default.KeyboardArrowLeft,
                 button = it,
                 onPress = onPress,
                 modifier = Modifier
@@ -3148,7 +3148,7 @@ private fun DpadSection(groups: IrRemoteGroups, onPress: (IrButton) -> Unit) {
         }
         groups.dpadRight?.let {
             RemoteDpadButton(
-                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                icon = Icons.Default.KeyboardArrowRight,
                 button = it,
                 onPress = onPress,
                 modifier = Modifier
