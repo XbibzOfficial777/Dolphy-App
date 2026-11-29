@@ -127,37 +127,40 @@ android {
 // right after the merge task writes it.
 val blockHoundDescriptor = "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
 
-val stripBlockHoundFromJar: (java.io.File) -> Unit = { jar ->
-    if (!jar.isFile) return@forEach
-    val tmp = java.io.File(jar.parentFile, jar.name + ".stripped")
-    var removed = false
-    java.util.zip.ZipInputStream(jar.inputStream().buffered()).use { input ->
-        java.util.zip.ZipOutputStream(tmp.outputStream().buffered()).use { output ->
-            while (true) {
-                val entry = input.nextEntry ?: break
-                if (entry.name == blockHoundDescriptor) {
-                    removed = true
-                    continue
+val stripBlockHoundFromJar: (File) -> Unit = { jar: File ->
+    if (jar.isFile) {
+        val tmp = File(jar.parentFile, jar.name + ".stripped")
+        var removed = false
+        ZipInputStream(jar.inputStream().buffered()).use { input ->
+            ZipOutputStream(tmp.outputStream().buffered()).use { output ->
+                while (true) {
+                    val entry = input.nextEntry
+                    if (entry == null) {
+                        break
+                    } else if (entry.name == blockHoundDescriptor) {
+                        removed = true
+                    } else {
+                        output.putNextEntry(ZipEntry(entry.name))
+                        input.copyTo(output)
+                        output.closeEntry()
+                    }
                 }
-                output.putNextEntry(java.util.zip.ZipEntry(entry.name))
-                input.copyTo(output)
-                output.closeEntry()
             }
         }
-    }
-    if (removed) {
-        jar.delete()
-        tmp.renameTo(jar)
-    } else {
-        tmp.delete()
+        if (removed) {
+            jar.delete()
+            tmp.renameTo(jar)
+        } else {
+            tmp.delete()
+        }
     }
 }
 
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JavaResource") }.configureEach {
     doLast {
-        project.fileTree(layout.buildDirectory.dir("intermediates/merged_java_res")) {
-            include("**/*.jar")
-        }.files.forEach { stripBlockHoundFromJar(it) }
+        fileTree(layout.buildDirectory.dir("intermediates/merged_java_res")) { include("**/*.jar") }
+            .files
+            .forEach { stripBlockHoundFromJar(it) }
     }
 }
 
