@@ -2,9 +2,7 @@ package com.droid.dolphy
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -14,7 +12,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.unit.IntOffset
 
 /**
  * One motion language for the whole app.
@@ -62,20 +59,6 @@ object LiquidAnim {
             tween(durationMillis = 0)
         }
 
-    /**
-     * Fixed-duration fade/move used only where a spring would be wrong: infinite loops, progress
-     * indicators, cross-fades of content that has no spatial relationship.
-     */
-    fun fade(motionEnabled: Boolean = true, millis: Int = LiquidMotion.StateMillis): AnimationSpec<Float> =
-        tween(durationMillis = if (motionEnabled) millis else 0, easing = LiquidMotion.EnterEasing)
-
-    /**
-     * Continuous animations must be cheap: a linear tween is correct for a spinner or a marquee because
-     * an eased one would visibly pulse.
-     */
-    fun loop(motionEnabled: Boolean = true, millis: Int = 1200): AnimationSpec<Float> =
-        tween(durationMillis = if (motionEnabled) millis else 1, easing = androidx.compose.animation.core.LinearEasing)
-
     // ---- Transitions ---------------------------------------------------------------------------
 
     /** Section-to-section entrance: fade + a short slide from the direction of travel. */
@@ -105,8 +88,7 @@ object LiquidAnim {
             fadeOut(animationSpec = tween(LiquidMotion.StateMillis, easing = LiquidMotion.ExitEasing)) +
                 slideOutHorizontally(
                     animationSpec = tween(LiquidMotion.CardMillis, easing = LiquidMotion.ExitEasing),
-                ) { fullWidth -> -direction * (fullWidth / 18) } +
-                scaleIn(initialScale = 1f, animationSpec = tween(0))
+                ) { fullWidth -> -direction * (fullWidth / 18) }
         }
 
     /** Ordinary push/pop within a section. */
@@ -189,24 +171,6 @@ object LiquidAnim {
         if (!motionEnabled) {
             ExitTransition.None
         } else {
-            scaleIn(initialScale = 1f, animationSpec = tween(0)) +
-                fadeOut(animationSpec = tween(LiquidMotion.ButtonMillis, easing = LiquidMotion.ExitEasing))
+            fadeOut(animationSpec = tween(LiquidMotion.ButtonMillis, easing = LiquidMotion.ExitEasing))
         }
 }
-
-/** Convenience for `AnimatedVisibility`: spring-based size change used by expandable cards. */
-fun liquidSizeSpring(motionEnabled: Boolean = true): FiniteAnimationSpec<IntOffset> =
-    if (motionEnabled) {
-        spring(dampingRatio = LiquidMotion.SpringDamping, stiffness = LiquidMotion.SpringStiffness)
-    } else {
-        tween(durationMillis = 0)
-    }
-
-/** Non-generic spring for size specs, kept separate to avoid a reified overload at every call site. */
-@Suppress("UNCHECKED_CAST")
-fun <T> liquidSpring(motionEnabled: Boolean): SpringSpec<T> =
-    if (motionEnabled) {
-        spring(dampingRatio = LiquidMotion.SpringDamping, stiffness = LiquidMotion.SpringStiffness) as SpringSpec<T>
-    } else {
-        spring(dampingRatio = 1f, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryHigh) as SpringSpec<T>
-    }
