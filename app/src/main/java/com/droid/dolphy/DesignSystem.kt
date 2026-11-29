@@ -764,12 +764,17 @@ fun MaterialCard(
         },
     )
 
+    // In-content glass cards sit on top of the captured content, so they may sample the app-wide
+    // content capture; they are not part of it. Painting the tint after the optics keeps refraction.
+    val glassBackdrop = LocalLiquidGlassBackdrop.current
     Card(
         modifier = if (glass) {
-            modifier.liquidGlassSurface(
+            modifier.liquidLensSurface(
+                backdrop = glassBackdrop,
                 shape = resolvedShape,
                 tint = colorScheme.surface,
                 variant = LiquidGlassVariant.Secondary,
+                tintAlpha = 0.58f,
             )
         } else modifier,
         shape = resolvedShape,

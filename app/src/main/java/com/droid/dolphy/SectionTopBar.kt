@@ -91,13 +91,16 @@ fun SectionTopBar(
     )
     CenterAlignedTopAppBar(
         modifier = if (liquid) {
+            // Only a capture that does not contain this bar may be sampled; see LiquidLensSurface.
+            val safeBackdrop = LocalLiquidGlassTopBarBackdrop.current
             Modifier
                 .fillMaxWidth()
-                .liquidGlassSurface(
+                .liquidLensSurface(
+                    backdrop = safeBackdrop,
                     shape = RectangleShape,
                     tint = MaterialTheme.colorScheme.surfaceContainerHigh,
                     variant = LiquidGlassVariant.Secondary,
-                    containerAlpha = 0.82f,
+                    tintAlpha = 0.52f,
                 )
         } else Modifier.fillMaxWidth(),
         title = titleContent,

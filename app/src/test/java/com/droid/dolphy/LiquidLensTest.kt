@@ -1,0 +1,67 @@
+package com.droid.dolphy
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LiquidLensTest {
+
+    @Test
+    fun smallControlsKeepAPhysicalEdgeBend() {
+        // 48 dp icon button on a 3x density screen: 144 px short side.
+        val depth = LiquidLens.profileDepthPx(144f)
+        val amount = LiquidLens.amountPx(144f)
+        assertTrue("profile depth must stay above the floor", depth >= LiquidLens.ProfileDepthMinDp)
+        assertTrue("displacement must stay above the floor", amount >= LiquidLens.AmountMinDp)
+        assertTrue("depth must not exceed the cap", depth <= LiquidLens.ProfileDepthMaxDp)
+        assertTrue("displacement must not exceed the cap", amount <= LiquidLens.AmountMaxDp)
+    }
+
+    @Test
+    fun largeSurfacesAreCappedInsteadOfBlurringTheWholePanel() {
+        // A 420 dp sheet at 3x density.
+        assertEquals(LiquidLens.ProfileDepthMaxDp, LiquidLens.profileDepthPx(420f * 3f))
+        assertEquals(LiquidLens.AmountMaxDp, LiquidLens.amountPx(420f * 3f))
+    }
+
+    @Test
+    fun displacementStaysProportionalForMidSizedControls() {
+        val small = LiquidLens.amountPx(120f)
+        val larger = LiquidLens.amountPx(200f)
+        assertTrue("a larger shape must bend more than a smaller one", larger >= small)
+    }
+
+    @Test
+    fun lensNeedsAgsL() {
+        assertFalse(LiquidLens.lensAvailable(30))
+        assertTrue(LiquidLens.lensAvailable(33))
+        assertTrue(LiquidLens.fallsBackToBlur(32))
+        assertFalse(LiquidLens.fallsBackToBlur(33))
+    }
+
+    @Test
+    fun tintStaysSubtleEnoughForRefractionToRead() {
+        assertTrue(LiquidLens.SurfaceTintAlpha < 0.6f)
+        assertTrue(LiquidLens.BlurDp <= 20f)
+        assertTrue(LiquidLens.HighlightAlpha in 0.2f..0.6f)
+    }
+
+    @Test
+    fun referenceScaleKeepsCappedValues() {
+        assertEquals(
+            LiquidLens.ProfileDepthMaxDp * LiquidLens.ReferenceDensity,
+            LiquidLens.ReferenceProfileDepthPx,
+            0.001f,
+        )
+        assertEquals(
+            LiquidLens.ProfileDepthMaxDp,
+            LiquidLens.profileDepthPx(LiquidLens.ReferenceProfileDepthPx),
+        )
+    }
+
+    @Test
+    fun dispersionStaysOptedOutByDefault() {
+        assertFalse(LiquidLens.DispersionEnabled)
+    }
+}

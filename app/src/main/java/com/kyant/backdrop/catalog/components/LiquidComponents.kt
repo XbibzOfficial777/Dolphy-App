@@ -49,17 +49,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.droid.dolphy.DolphySlider
 import com.droid.dolphy.LiquidGlassVariant
+import com.droid.dolphy.LiquidLens
 import com.droid.dolphy.LiquidMotion
 import com.droid.dolphy.LiquidRadius
 import com.droid.dolphy.LiquidSizing
 import com.droid.dolphy.LocalReducedMotionEnabled
 import com.droid.dolphy.contrastingContentColor
 import com.droid.dolphy.liquidGlassSurface
+import com.droid.dolphy.liquidLensSurface
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightStyle
 import kotlinx.coroutines.launch
 
 private fun Modifier.liquidSurface(
@@ -106,10 +110,10 @@ fun LiquidButton(
                 scaleY = scale
             }
             .then(heightModifier)
-            .liquidSurface(
-                RoundedCornerShape(LiquidRadius.MajorSurface),
-                surfaceColor,
-                containerAlpha = 0.84f,
+            .liquidLensSurface(
+                backdrop = backdrop,
+                shape = RoundedCornerShape(LiquidRadius.MajorSurface),
+                tint = surfaceColor,
                 variant = LiquidGlassVariant.Primary,
             )
             .then(
@@ -170,15 +174,26 @@ fun LiquidBottomTabs(
                         backdrop = backdrop,
                         shape = { barShape },
                         effects = {
+                            val shortSide = size.minDimension
                             vibrancy()
-                            blur(6.dp.toPx())
+                            blur(LiquidLens.BlurDp.dp.toPx())
                             lens(
-                                refractionHeight = 12.dp.toPx(),
-                                refractionAmount = 20.dp.toPx(),
+                                refractionHeight = LiquidLens.profileDepthPx(shortSide),
+                                refractionAmount = LiquidLens.amountPx(shortSide),
+                            )
+                        },
+                        highlight = {
+                            Highlight(
+                                width = LiquidLens.HighlightWidthDp.dp,
+                                alpha = LiquidLens.HighlightAlpha,
+                                style = HighlightStyle.Default(
+                                    angle = LiquidLens.HighlightAngleDegrees,
+                                    falloff = LiquidLens.HighlightFalloff,
+                                ),
                             )
                         },
                         onDrawSurface = {
-                            drawRect(barColor.copy(alpha = 0.54f))
+                            drawRect(barColor.copy(alpha = LiquidLens.SurfaceTintAlpha))
                         },
                     )
                 } else {
