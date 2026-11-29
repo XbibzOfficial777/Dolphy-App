@@ -76,9 +76,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
-        android:extractNativeLibs="true"
-        android:theme="@style/Theme.Dolphy"
-        tools:replace="android:extractNativeLibs">
+        android:theme="@style/Theme.Dolphy">
+
+        <!-- extractNativeLibs is expressed once, through packaging { jniLibs { useLegacyPackaging } };
+             declaring it in this file as well makes AAPT warn about a duplicate declaration. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.droid.dolphy.tvcast.DolphyCastOptionsProvider" />
