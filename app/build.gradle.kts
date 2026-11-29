@@ -121,16 +121,43 @@ android {
 }
 
 // Ktor drags a Reactor BlockHound service registration into merged_java_res. That artifact is
-// produced before AGP's packaging filters run, so R8 reports a reference to a class that is not
-// on the runtime classpath. Adding the pattern to the merge task's own `excludes` set removes the
-// descriptor where it enters the build.
-gradle.taskGraph.whenReady {
-    allprojects {
-        tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JavaResource") }.configureEach {
-            if (this is com.android.build.gradle.internal.tasks.MergeJavaResourceTask) {
-                excludes.add("META-INF/services/reactor.blockhound.integration.BlockHoundIntegration")
+// finalised before AGP's packaging filters run (and its `excludes` set is read-only by then), so
+// R8 reports a reference to a class that is not on the runtime classpath. Neither Reactor nor
+// BlockHound is a dependency here, so the dangling descriptor is stripped from the merged jar
+// right after the merge task writes it.
+val blockHoundDescriptor = "META-INF/services/reactor.blockhound.integration.BlockHoundIntegration"
+
+val stripBlockHoundFromJar: (java.io.File) -> Unit = { jar ->
+    if (!jar.isFile) return@forEach
+    val tmp = java.io.File(jar.parentFile, jar.name + ".stripped")
+    var removed = false
+    java.util.zip.ZipInputStream(jar.inputStream().buffered()).use { input ->
+        java.util.zip.ZipOutputStream(tmp.outputStream().buffered()).use { output ->
+            while (true) {
+                val entry = input.nextEntry ?: break
+                if (entry.name == blockHoundDescriptor) {
+                    removed = true
+                    continue
+                }
+                output.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                input.copyTo(output)
+                output.closeEntry()
             }
         }
+    }
+    if (removed) {
+        jar.delete()
+        tmp.renameTo(jar)
+    } else {
+        tmp.delete()
+    }
+}
+
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JavaResource") }.configureEach {
+    doLast {
+        project.fileTree(layout.buildDirectory.dir("intermediates/merged_java_res")) {
+            include("**/*.jar")
+        }.files.forEach { stripBlockHoundFromJar(it) }
     }
 }
 
