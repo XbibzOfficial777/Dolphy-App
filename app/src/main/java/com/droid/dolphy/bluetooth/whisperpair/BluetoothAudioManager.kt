@@ -83,7 +83,7 @@ class BluetoothAudioManager(private val context: Context) {
     private var scoWaitTimeout: Runnable? = null
     private var commDeviceListener: AudioManager.OnCommunicationDeviceChangedListener? = null
 
-    private val lock = Object()
+    private val lock = Any()
 
     @SuppressLint("MissingPermission")
     fun initialize(onReady: (Boolean) -> Unit) {

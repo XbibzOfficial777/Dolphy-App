@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -129,7 +130,7 @@ fun NrfScannerScreen(
             )
         }
 
-        Divider(thickness = 0.5.dp, color = colorScheme.outlineVariant)
+        HorizontalDivider(thickness = 0.5.dp, color = colorScheme.outlineVariant)
 
 
         if (devices.isEmpty()) {

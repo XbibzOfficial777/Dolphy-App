@@ -218,7 +218,7 @@ fun DolphyLinearProgressIndicator(
         if (progress == null) {
             LinearProgressIndicator(modifier = modifier, color = color, trackColor = trackColor, strokeCap = strokeCap)
         } else {
-            LinearProgressIndicator(progress = progress, modifier = modifier, color = color, trackColor = trackColor, strokeCap = strokeCap)
+            LinearProgressIndicator(progress = { progress }, modifier = modifier, color = color, trackColor = trackColor, strokeCap = strokeCap)
         }
     }
 }

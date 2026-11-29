@@ -24,7 +24,7 @@ abstract class NfcDatabase : RoomDatabase() {
                     NfcDatabase::class.java,
                     "nfc_scans.db",
                 )
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
             }

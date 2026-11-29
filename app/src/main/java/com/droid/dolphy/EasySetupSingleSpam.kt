@@ -23,7 +23,7 @@ class EasySetupSingleSpam(private val device: EasySetupDevice) : Spammer {
 
             while (isSpamming) {
                 advertiser.advertise(data, if (device.deviceType == EasySetupDevice.Type.BUDS) scanResponse else null)
-                blinkRunnable?.run()
+                runnable?.run()
                 try {
                     Thread.sleep(Helper.delay.toLong())
                 } catch (_: InterruptedException) {

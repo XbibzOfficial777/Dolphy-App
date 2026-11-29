@@ -174,7 +174,7 @@ class PluginAndroidApis(
         return if (Build.VERSION.SDK_INT >= 31) {
             (appCtx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
         } else {
-            appCtx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            (appCtx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager)?.defaultVibrator
         }
     }
 
@@ -1828,8 +1828,10 @@ class PluginAndroidApis(
             val svc = gatt.getService(UUID.fromString(serviceUuid)) ?: return false
             val ch = svc.getCharacteristic(UUID.fromString(charUuid)) ?: return false
             val desc = ch.getDescriptor(UUID.fromString(descUuid)) ?: return false
-            @Suppress("DEPRECATION") desc.value = bytes
-            @Suppress("DEPRECATION") gatt.writeDescriptor(desc)
+            @Suppress("DEPRECATION")
+            desc.value = bytes
+            @Suppress("DEPRECATION")
+            gatt.writeDescriptor(desc)
         } catch (e: Exception) { Log.w(TAG, "gattWriteDescriptor", e); false }
     }
 
@@ -1851,8 +1853,10 @@ class PluginAndroidApis(
         return try {
             val svc = gatt.getService(UUID.fromString(serviceUuid)) ?: return false
             val ch = svc.getCharacteristic(UUID.fromString(charUuid)) ?: return false
-            @Suppress("DEPRECATION") ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-            @Suppress("DEPRECATION") ch.value = bytes
+            @Suppress("DEPRECATION")
+            ch.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+            @Suppress("DEPRECATION")
+            ch.value = bytes
             @Suppress("DEPRECATION") gatt.writeCharacteristic(ch)
         } catch (e: Exception) { Log.w(TAG, "gattWriteNoResponse", e); false }
     }
@@ -1971,8 +1975,10 @@ class PluginAndroidApis(
         return try {
             val svc = server.getService(UUID.fromString(serviceUuid)) ?: return false
             val ch = svc.getCharacteristic(UUID.fromString(charUuid)) ?: return false
-            @Suppress("DEPRECATION") ch.value = bytes
-            @Suppress("DEPRECATION") server.notifyCharacteristicChanged(device, ch, false)
+            @Suppress("DEPRECATION")
+            ch.value = bytes
+            @Suppress("DEPRECATION")
+            server.notifyCharacteristicChanged(device, ch, false)
             true
         } catch (e: Exception) { Log.w(TAG, "bleServerNotify", e); false }
     }

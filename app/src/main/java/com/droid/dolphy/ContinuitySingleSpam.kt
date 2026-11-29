@@ -28,7 +28,7 @@ class ContinuitySingleSpam(
                     .build()
 
                 advertiser.advertise(data, null)
-                blinkRunnable?.run()
+                runnable?.run()
                 try {
                     Thread.sleep(Helper.delay.toLong())
                 } catch (_: InterruptedException) {

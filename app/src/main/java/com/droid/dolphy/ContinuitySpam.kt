@@ -122,7 +122,7 @@ class ContinuitySpam(private val type: ContinuityType, private val crashMode: Bo
 
                 try {
                     bluetoothAdvertiser.advertise(data, scanResponse)
-                    blinkRunnable?.run()
+                    runnable?.run()
                     BleSpamRuntime.trackSentPackets()
                 } catch (e: Exception) {
                     Log.w(TAG, "advertise: ${e.message}")
@@ -153,8 +153,8 @@ class ContinuitySpam(private val type: ContinuityType, private val crashMode: Bo
         isSpamming = false
     }
 
-    override fun setBlinkRunnable(blinkRunnable: Runnable?) {
-        this.blinkRunnable = blinkRunnable
+    override fun setBlinkRunnable(runnable: Runnable?) {
+        this.blinkRunnable = runnable
     }
 
     override fun getBlinkRunnable(): Runnable? = blinkRunnable

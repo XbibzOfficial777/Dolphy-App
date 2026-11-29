@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.droid.dolphy.MaterialBackground
 import com.droid.dolphy.SectionTopBar
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import java.text.SimpleDateFormat
 import java.util.*
 import androidx.compose.foundation.layout.navigationBarsPadding
